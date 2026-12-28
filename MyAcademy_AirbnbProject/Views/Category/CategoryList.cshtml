@@ -1,5 +1,4 @@
 ﻿@using Microsoft.AspNetCore.Html
-@using MyAcademy_AirbnbProject.Dtos.CategoryDtos
 @model List<ResultCategoryDto>
 @{
     ViewData["Title"] = "Kategori Listesi";
@@ -74,6 +73,41 @@
         .cl-icon svg {
             width: 20px;
             height: 20px
+        }
+
+        .cl-icon.icon-mountain {
+            background: #E0E7FF;
+            color: #4F46E5;
+        }
+
+        .cl-icon.icon-lake {
+            background: #DBEAFE;
+            color: #0284C7;
+        }
+
+        .cl-icon.icon-city {
+            background: #F3E8FF;
+            color: #9333EA;
+        }
+
+        .cl-icon.icon-luxury {
+            background: #FEF3C7;
+            color: #D97706;
+        }
+
+        .cl-icon.icon-historic {
+            background: #FCE7D6;
+            color: #A16207;
+        }
+
+        .cl-icon.icon-cabin {
+            background: #FFEDD5;
+            color: #EA580C;
+        }
+
+        .cl-icon.icon-home {
+            background: #DCFCE7;
+            color: #16A34A;
         }
 
     .cl-cat b {
@@ -264,10 +298,10 @@
                             <td class="c-no">@rowNo</td>
                             <td class="c-cat" data-label="Kategori">
                                 <div class="cl-cat">
-                                    <span class="cl-icon">@Icon(item.Icon)</span>
+                                    <span class="cl-icon icon-@item.Icon"> @Icon(item.Icon)</span>
                                     <div>
                                         <b>@item.CategoryName</b>
-                                        <small>@(string.IsNullOrWhiteSpace(item.Icon) ? "—" : item.Icon)</small>
+                                       @*  <small>@(string.IsNullOrWhiteSpace(item.Icon) ? "—" : item.Icon)</small> *@
                                     </div>
                                 </div>
                             </td>

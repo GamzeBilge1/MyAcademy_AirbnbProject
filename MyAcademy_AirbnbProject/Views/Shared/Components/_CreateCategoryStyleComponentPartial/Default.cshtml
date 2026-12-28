@@ -1,8 +1,8 @@
 ﻿<style>
     /* =====================================================================
-               [CSS] CreateCategory — sadece bu sayfaya ait stiller
-               (Genel .card, .btn, .input, .page-head vb. layout CSS'inden gelir)
-               ===================================================================== */
+                   [CSS] CreateCategory — sadece bu sayfaya ait stiller
+                   (Genel .card, .btn, .input, .page-head vb. layout CSS'inden gelir)
+                   ===================================================================== */
     .cc-grid {
         display: grid;
         grid-template-columns: minmax(0,1fr) 340px;
@@ -422,5 +422,91 @@
         .cc-icons {
             grid-template-columns: repeat(3,minmax(0,1fr))
         }
+    }
+
+    /* Kategori ikon renkleri */
+    .icon-home {
+        --icon-bg: #DCFCE7;
+        --icon-color: #16A34A;
+    }
+
+    .icon-beach {
+        --icon-bg: #FEF3C7;
+        --icon-color: #CA8A04;
+    }
+
+    .icon-mountain {
+        --icon-bg: #E0E7FF;
+        --icon-color: #4F46E5;
+    }
+
+    .icon-city {
+        --icon-bg: #F3E8FF;
+        --icon-color: #9333EA;
+    }
+
+    .icon-pool {
+        --icon-bg: #CFFAFE;
+        --icon-color: #0891B2;
+    }
+
+    .icon-lake {
+        --icon-bg: #DBEAFE;
+        --icon-color: #0284C7;
+    }
+
+    .icon-forest {
+        --icon-bg: #D1FAE5;
+        --icon-color: #047857;
+    }
+
+    .icon-historic {
+        --icon-bg: #FCE7D6;
+        --icon-color: #A16207;
+    }
+
+    .icon-luxury {
+        --icon-bg: #FEF3C7;
+        --icon-color: #D97706;
+    }
+
+    .icon-family {
+        --icon-bg: #FCE7F3;
+        --icon-color: #DB2777;
+    }
+
+    .icon-ski {
+        --icon-bg: #E0F2FE;
+        --icon-color: #0369A1;
+    }
+
+    .icon-cabin {
+        --icon-bg: #FFEDD5;
+        --icon-color: #EA580C;
+    }
+
+    .cc-icon label svg {
+        width: 40px;
+        height: 40px;
+        padding: 9px;
+        box-sizing: border-box;
+        border-radius: 10px;
+        background: var(--icon-bg, var(--accent-soft));
+        color: var(--icon-color, var(--accent-dark));
+    }
+
+    .cc-pv-icon.pv-icon-slot {
+        background: var(--icon-bg, var(--accent-soft));
+        color: var(--icon-color, var(--accent-dark));
+    }
+
+    .cc-chip .pv-icon-slot {
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        background: var(--icon-bg, var(--accent-soft));
+        color: var(--icon-color, var(--accent-dark));
     }
 </style>

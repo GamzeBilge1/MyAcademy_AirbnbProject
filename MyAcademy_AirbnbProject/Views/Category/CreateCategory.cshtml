@@ -83,7 +83,7 @@
                 <legend class="sr-only">Kategori ikonu</legend>
                 @foreach (var icon in icons)
                 {
-                    <div class="cc-icon">
+                    <div class="cc-icon icon-@icon.Key">
                         <input type="radio" name="Icon" id="icon-@icon.Key" value="@icon.Key" checked="@(selectedIcon == icon.Key)" required />
                         <label for="icon-@icon.Key" data-label="@icon.Label">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">@Html.Raw(icon.Svg)</svg>

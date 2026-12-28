@@ -31,5 +31,25 @@ namespace MyAcademy_AirbnbProject.Controllers
             var values = await _categoryService.GetAllCategoriesAsync();
             return View(values);
         }
+
+        public async Task<IActionResult> DeleteCategory(string id)
+        {
+            await _categoryService.DeleteCategoryAsync(id);
+            return RedirectToAction("CategoryList");
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> UpdateCategory(string id)
+        {
+            var values = await _categoryService.GetByIdCategoryAsync(id);
+            return View(values);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> UpdateCategory(UpdateCategoryDto updateCategoryDto) 
+        {
+            await _categoryService.UpdateCategoryAsync(updateCategoryDto);
+            return RedirectToAction("CategoryList");
+        }
     }
 }
