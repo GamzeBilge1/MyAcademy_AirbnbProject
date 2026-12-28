@@ -18,5 +18,7 @@
 
         public string ReviewCollectionName { get; set; }
         public string DistrictCollectionName { get; set; }
+
+        public string AmenityCollectionName { get; set; }
     }
 }

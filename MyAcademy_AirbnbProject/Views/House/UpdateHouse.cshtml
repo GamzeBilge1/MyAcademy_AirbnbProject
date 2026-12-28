@@ -1,0 +1,1149 @@
+﻿@using MyAcademy_AirbnbProject.Dtos.AmenityDtos
+@model GetByIdHouseDto
+@{
+    ViewData["Title"] = "Konaklamayı Düzenle";
+    ViewData["Breadcrumb"] = ViewData["Title"];
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+    var amenities = (ViewBag.Amenities as IEnumerable<ResultAmenityDto> ?? Enumerable.Empty<ResultAmenityDto>()).ToList();
+    var savedAmenityIds = new HashSet<string>(Model.AmenityIds ?? new List<string>(), StringComparer.OrdinalIgnoreCase);
+    var amenityIcons = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["wifi"] = "M3 8a14 14 0 0118 0M6 12a9 9 0 0112 0M9 16a4 4 0 016 0M12 20h.1",
+                ["parking"] = "M5 10l2-5h10l2 5M4 10h16v8H4zM6 18v2M18 18v2M7 14h.1M17 14h.1",
+                ["balcony"] = "M4 10h16M5 10v9M10 10v9M14 10v9M19 10v9M3 19h18M8 10V4h8v6",
+                ["kitchen"] = "M4 10h16v7a3 3 0 01-3 3H7a3 3 0 01-3-3zM2 12h2M20 12h2M9 6h6M12 4v2",
+                ["garden"] = "M20 4C7 4 4 10 8 16c6 5 12-2 12-12zM4 20l10-10",
+                ["washing-machine"] = "M5 3h14v18H5zM5 7h14M12 10a4 4 0 100 8 4 4 0 000-8M8 5h.1",
+                ["heating"] = "M6 21V3M10 21V3M14 21V3M18 21V3M3 8h18M3 16h18",
+                ["air-conditioning"] = "M4 4h16v8H4zM7 8h10M7 15c0 3-2 4-2 6M12 15v6M17 15c0 3 2 4 2 6",
+                ["tv"] = "M3 4h18v13H3zM8 21h8M12 17v4",
+                ["fireplace"] = "M12 3c1 5 6 7 6 12a6 6 0 01-12 0c0-3 2-5 4-7 0 3 2 4 2 4s3-4 0-9z",
+                ["pool"] = "M7 4v12M17 4v12M7 8h10M7 12h10M2 18q2-3 5 0t5 0t5 0t5 0M2 22q2-3 5 0t5 0t5 0t5 0",
+                ["lake-view"] = "M3 15l6-8 5 6 3-4 4 6M2 19q2-2 5 0t5 0t5 0t5 0"
+            };
+}
+
+<style>
+    .he-grid {
+        display: grid;
+        grid-template-columns: minmax(0,1.1fr) minmax(0,1fr);
+        gap: 18px;
+        align-items: start;
+    }
+
+    .he-stack {
+        display: grid;
+        gap: 17px;
+        min-width: 0;
+    }
+
+    .he-panel {
+        background: #fff;
+        border: 1px solid var(--line,#DDD);
+        border-radius: 12px;
+        min-width: 0;
+        overflow: hidden;
+        box-shadow: 0 3px 12px rgba(22,32,42,.035);
+    }
+
+    .he-panel-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 13px 17px;
+        border-bottom: 1px solid var(--line,#DDD);
+        background: #FBFAF8;
+    }
+
+        .he-panel-head h2 {
+            margin: 0;
+            color: var(--text,#16202A);
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .he-panel-head > svg {
+            width: 21px;
+            height: 21px;
+            color: #95602D;
+            flex: none;
+        }
+
+        .he-panel-head .he-meta {
+            margin-left: auto;
+            font-size: 12px;
+            color: var(--muted,#69727C);
+            white-space: nowrap;
+        }
+
+    .he-body {
+        display: grid;
+        gap: 14px;
+        padding: 16px 17px;
+        min-width: 0;
+    }
+
+    .he-row {
+        display: grid;
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        gap: 12px;
+    }
+
+    .he-field {
+        min-width: 0;
+        display: grid;
+        align-content: start;
+        gap: 6px;
+    }
+
+        .he-field label, .he-label {
+            font-size: 13px;
+            font-weight: 650;
+            color: var(--text,#16202A);
+        }
+
+    .he-required {
+        color: #B64A44;
+    }
+
+    .he-input {
+        width: 100%;
+        min-width: 0;
+        height: 40px;
+        padding: 0 10px;
+        background: #fff;
+        color: var(--text,#16202A);
+        font: inherit;
+        font-size: 14px;
+        border: 1px solid var(--line,#D9D9D6);
+        border-radius: 7px;
+    }
+
+        .he-input:focus {
+            outline: none;
+            border-color: #A66A2C;
+            box-shadow: 0 0 0 3px #A66A2C18;
+        }
+
+        .he-input[readonly] {
+            background: #F3F3F1;
+            color: var(--muted,#69727C);
+        }
+
+    textarea.he-input {
+        height: auto;
+        min-height: 90px;
+        line-height: 1.55;
+        padding: 9px 10px;
+        resize: vertical;
+    }
+
+    .he-with-icon {
+        position: relative;
+        min-width: 0;
+    }
+
+        .he-with-icon > svg {
+            width: 17px;
+            height: 17px;
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #7B7771;
+            pointer-events: none;
+        }
+
+        .he-with-icon .he-input {
+            padding-left: 34px;
+        }
+
+    .he-price-field {
+        max-width: 290px;
+        display: flex;
+        border: 1px solid var(--line,#D9D9D6);
+        border-radius: 7px;
+        overflow: hidden;
+    }
+
+        .he-price-field > span {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 0 11px;
+            background: #F5EEE5;
+            color: #805322;
+            border-right: 1px solid var(--line,#DDD);
+            font-size: 13px;
+            font-weight: 650;
+        }
+
+            .he-price-field > span svg {
+                width: 16px;
+                height: 16px;
+            }
+
+        .he-price-field .he-input {
+            border: 0;
+            border-radius: 0;
+        }
+
+        .he-price-field:focus-within {
+            border-color: #A66A2C;
+            box-shadow: 0 0 0 3px #A66A2C18;
+        }
+
+        .he-price-field .he-input:focus {
+            box-shadow: none;
+        }
+
+    .he-numbers {
+        display: grid;
+        grid-template-columns: repeat(auto-fit,minmax(100px,1fr));
+        gap: 9px;
+    }
+
+    .he-number {
+        display: grid;
+        gap: 7px;
+        min-width: 0;
+        padding: 10px 8px;
+        background: #FAFAF8;
+        border: 1px solid var(--line,#DDD);
+        border-radius: 8px;
+    }
+
+        .he-number label {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 3px;
+            align-items: center;
+            color: var(--text,#16202A);
+            font-size: 11.5px;
+            font-weight: 650;
+            min-height: 31px;
+        }
+
+            .he-number label svg {
+                width: 15px;
+                height: 15px;
+                flex: none;
+                color: #98622E;
+            }
+
+    .he-stepper {
+        display: flex;
+        align-items: center;
+        border: 1px solid var(--line,#DDD);
+        border-radius: 6px;
+        background: #fff;
+        overflow: hidden;
+    }
+
+        .he-stepper button {
+            width: 25px;
+            flex: none;
+            height: 33px;
+            background: #fff;
+            border: 0;
+            font: inherit;
+            font-size: 17px;
+            color: #5A5145;
+            cursor: pointer;
+        }
+
+            .he-stepper button:hover {
+                background: #F4EBDD;
+            }
+
+        .he-stepper input {
+            width: 100%;
+            min-width: 0;
+            height: 33px;
+            border: 0;
+            text-align: center;
+            font: inherit;
+            font-weight: 650;
+            font-size: 13px;
+            color: var(--text,#16202A);
+            appearance: textfield;
+            -moz-appearance: textfield;
+        }
+
+            .he-stepper input::-webkit-inner-spin-button, .he-stepper input::-webkit-outer-spin-button {
+                -webkit-appearance: none;
+                margin: 0;
+            }
+
+            .he-stepper input:focus {
+                outline: 1px solid #A66A2C;
+                outline-offset: -1px;
+            }
+
+    .he-amenities {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .he-amenity {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 10px 12px;
+        background: #fff;
+        border: 1px solid var(--line,#DDD);
+        border-radius: 8px;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text,#16202A);
+        cursor: pointer;
+    }
+
+        .he-amenity svg {
+            width: 18px;
+            height: 18px;
+            flex: none;
+        }
+
+        .he-amenity .he-custom-icon-img {
+            width: 18px;
+            height: 18px;
+            object-fit: contain;
+            flex: none;
+        }
+
+            .he-amenity .he-custom-icon-img[hidden], .he-amenity svg[hidden] {
+                display: none !important;
+            }
+
+        .he-amenity .he-check {
+            display: none;
+            width: 13px;
+            height: 13px;
+        }
+
+        .he-amenity[aria-pressed="true"] {
+            background: #9B632D;
+            border-color: #9B632D;
+            color: #fff;
+        }
+
+            .he-amenity[aria-pressed="true"] .he-check {
+                display: block;
+            }
+
+    .he-custom {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+    }
+
+        .he-custom:empty {
+            display: none;
+        }
+
+    .he-custom-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 9px;
+        border-radius: 999px;
+        background: #F5EBDD;
+        color: #805322;
+        font-size: 12px;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+    }
+
+        .he-custom-chip button {
+            font: inherit;
+            color: inherit;
+            font-size: 18px;
+            border: 0;
+            background: transparent;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+    .he-add-row {
+        display: flex;
+        gap: 7px;
+        align-items: center;
+        min-width: 0;
+    }
+
+        .he-add-row .he-input {
+            flex: 1;
+        }
+
+    .he-secondary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 0 12px;
+        height: 40px;
+        flex: none;
+        border: 1px solid #C9B197;
+        border-radius: 7px;
+        background: #fff;
+        color: #875A2A;
+        font: inherit;
+        font-weight: 650;
+        font-size: 13px;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+        .he-secondary:hover {
+            background: #F8F0E6;
+        }
+
+    .he-cover {
+        position: relative;
+        aspect-ratio: 16/9;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #EFEEE8;
+        display: grid;
+        place-items: center;
+        color: #918D83;
+        font-size: 13px;
+    }
+
+        .he-cover img, .he-thumb img, .he-minipic img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+            .he-cover img[hidden], .he-thumb img[hidden], .he-minipic img[hidden] {
+                display: none;
+            }
+
+    .he-photo-placeholder {
+        display: grid;
+        justify-items: center;
+        gap: 7px;
+        text-align: center;
+        font-size: 12px;
+    }
+
+        .he-photo-placeholder svg {
+            width: 34px;
+            height: 34px;
+        }
+
+    .he-action-footer {
+        display: grid;
+        grid-template-columns: minmax(0, 0.35fr) minmax(0, 0.65fr);
+        gap: 12px;
+        padding: 16px 17px;
+        border-top: 1px solid var(--line,#E4E0DA);
+        background: #FBFAF8;
+    }
+
+        .he-action-footer .he-action {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-width: 0;
+            min-height: 44px;
+            padding: 10px 12px;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            font: inherit;
+            font-size: 13px;
+            font-weight: 650;
+            line-height: 1.35;
+            text-align: center;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background .15s,border-color .15s;
+        }
+
+            .he-action-footer .he-action svg {
+                width: 18px;
+                height: 18px;
+                flex: none;
+            }
+
+        .he-action-footer .he-cancel {
+            background: #fff;
+            border-color: #D1C8BC;
+            color: #49433B;
+        }
+
+            .he-action-footer .he-cancel:hover {
+                background: #F3EEE6;
+                border-color: #B8A58F;
+                color: #49433B;
+            }
+
+        .he-action-footer .he-save {
+            background: #95602D;
+            border-color: #95602D;
+            color: #fff;
+            box-shadow: 0 2px 5px #80532220;
+        }
+
+            .he-action-footer .he-save:hover {
+                background: #805021;
+                border-color: #805021;
+            }
+
+        .he-action-footer .he-action:focus-visible {
+            outline: 2px solid #A66A2C;
+            outline-offset: 3px;
+        }
+
+    @@media(max-width:420px) {
+        .he-action-footer {
+            grid-template-columns: 1fr;
+            padding: 12px;
+            gap: 8px;
+        }
+    }
+
+    .he-cover-badge {
+        cursor: pointer;
+        border: 0;
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        padding: 5px 9px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 650;
+        background: #805322E8;
+        color: #fff;
+    }
+
+    .he-gallery {
+        display: grid;
+        grid-template-columns: repeat(3,minmax(0,1fr));
+        gap: 9px;
+        align-items: start;
+    }
+
+    .he-photo-item {
+        display: grid;
+        gap: 5px;
+        min-width: 0;
+    }
+
+    .he-thumb {
+        aspect-ratio: 4/3;
+        position: relative;
+        display: grid;
+        place-items: center;
+        border-radius: 8px;
+        overflow: hidden;
+        background: #EFEEE8;
+        color: #918D83;
+    }
+
+        .he-thumb > svg {
+            width: 22px;
+            height: 22px;
+        }
+
+    .he-edit-photo {
+        position: absolute;
+        left: 6px;
+        bottom: 6px;
+        display: grid;
+        place-items: center;
+        width: 25px;
+        height: 25px;
+        border: 0;
+        border-radius: 50%;
+        background: #fff;
+        color: #875A2A;
+        cursor: pointer;
+        box-shadow: 0 1px 5px #0002;
+    }
+
+        .he-edit-photo svg {
+            width: 14px;
+            height: 14px;
+        }
+
+    .he-url-entry {
+        flex: 1;
+    }
+
+        .he-url-entry .he-input {
+            width: 100%;
+        }
+
+    .he-remove-photo {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        display: grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        border: 0;
+        border-radius: 50%;
+        background: #fff;
+        color: #A33A36;
+        font-size: 18px;
+        box-shadow: 0 1px 5px #0002;
+        cursor: pointer;
+        line-height: 1;
+    }
+
+    .he-gallery .he-input {
+        height: 32px;
+        font-size: 11px;
+        padding: 0 6px;
+        text-overflow: ellipsis;
+    }
+
+    .he-add-tile {
+        aspect-ratio: 4/3;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 6px;
+        border: 1px dashed #C8B49D;
+        border-radius: 8px;
+        background: #FBFAF7;
+        color: #875A2A;
+        font: inherit;
+        font-size: 12px;
+        font-weight: 650;
+        cursor: pointer;
+    }
+
+        .he-add-tile svg {
+            width: 23px;
+            height: 23px;
+        }
+
+        .he-add-tile:hover {
+            background: #F4EBDD;
+        }
+
+    .he-status {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin-left: auto;
+        color: #33714E;
+        font-size: 12px;
+        font-weight: 650;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+        .he-status input {
+            appearance: none;
+            position: relative;
+            width: 37px;
+            height: 21px;
+            border-radius: 99px;
+            background: #A2A7AB;
+            border: 0;
+            margin: 0;
+            cursor: pointer;
+            transition: background .15s;
+        }
+
+            .he-status input:checked {
+                background: #3C925C;
+            }
+
+            .he-status input:before {
+                content: "";
+                width: 15px;
+                height: 15px;
+                position: absolute;
+                left: 3px;
+                top: 3px;
+                border-radius: 50%;
+                background: #fff;
+                transition: transform .15s;
+            }
+
+            .he-status input:checked:before {
+                transform: translateX(16px);
+            }
+
+            .he-status input:focus-visible {
+                outline: 2px solid #A66A2C;
+                outline-offset: 3px;
+            }
+
+    .he-mini {
+        display: grid;
+        grid-template-columns: 100px minmax(0,1fr);
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+    }
+
+    .he-minipic {
+        aspect-ratio: 1/1;
+        position: relative;
+        background: #EFEEE8;
+        color: #918D83;
+        border-radius: 8px;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+    }
+
+        .he-minipic > svg {
+            width: 25px;
+            height: 25px;
+        }
+
+    .he-minibody {
+        display: grid;
+        gap: 6px;
+        min-width: 0;
+    }
+
+    .he-minititle {
+        overflow-wrap: anywhere;
+        color: var(--text,#16202A);
+        font-size: 15px;
+        font-weight: 700;
+    }
+
+    .he-minilocation, .he-minispecs {
+        color: var(--muted,#69727C);
+        font-size: 12px;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+
+    .he-miniprice {
+        color: #875A2A;
+        font-weight: 700;
+        font-size: 18px;
+    }
+
+        .he-miniprice small {
+            font-size: 11px;
+            font-weight: 400;
+            color: var(--muted,#69727C);
+        }
+
+    .he-page-icon {
+        width: 49px;
+        height: 49px;
+        background: #F1E7D7;
+        color: #95602D;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        flex: none;
+    }
+
+        .he-page-icon svg {
+            width: 28px;
+            height: 28px;
+        }
+
+    .he-title-wrap {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .he-validation {
+        font-size: 12px;
+        color: #B64A44;
+    }
+
+        .he-validation:empty, .validation-summary-valid {
+            display: none;
+        }
+
+    .he-error {
+        color: #B64A44;
+        font-size: 12px;
+    }
+
+        .he-error:empty {
+            display: none;
+        }
+
+    @@media(max-width:1100px) {
+        .he-grid {
+            grid-template-columns: minmax(0,1fr);
+        }
+    }
+
+    @@media(max-width:600px) {
+        .he-row {
+            grid-template-columns: 1fr;
+        }
+
+        .he-body {
+            padding: 12px;
+        }
+
+        .he-panel-head {
+            padding: 12px;
+        }
+
+        .he-numbers {
+            grid-template-columns: repeat(2,minmax(0,1fr));
+        }
+
+        .he-gallery {
+            grid-template-columns: repeat(2,minmax(0,1fr));
+        }
+
+        .he-mini {
+            grid-template-columns: 78px minmax(0,1fr);
+        }
+
+        .he-page-icon {
+            display: none;
+        }
+    }
+</style>
+
+<section class="page-head">
+    <div class="he-title-wrap">
+        <span class="he-page-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6" /></svg></span>
+        <div><h1>Konaklamayı Düzenle</h1><p>Konaklama bilgilerini ve görsellerini güncelleyin.</p></div>
+    </div>
+</section>
+<form id="houseEditor" asp-controller="House" asp-action="UpdateHouse" method="post">
+    <input asp-for="HouseId" type="hidden" />
+    <div asp-validation-summary="ModelOnly" class="he-validation"></div>
+    <div class="he-grid">
+        <div class="he-stack">
+            <section class="he-panel">
+                <div class="he-panel-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18H5zM8 7h8M8 11h8M8 15h5" /></svg><h2>Konaklama Bilgileri</h2></div>
+                <div class="he-body">
+                    <div class="he-field"><label asp-for="Title">Konaklama Adı<span class="he-required"> *</span></label><input asp-for="Title" class="he-input" required placeholder="Örn. Göl Manzaralı Villa" /><span asp-validation-for="Title" class="he-validation"></span></div>
+                    <div class="he-field"><label asp-for="Description">Açıklama<span class="he-required"> *</span></label><textarea asp-for="Description" class="he-input" required placeholder="Konaklamanın özelliklerini açıklayın…"></textarea><span asp-validation-for="Description" class="he-validation"></span></div>
+                    <div class="he-row">
+                        <div class="he-field"><label asp-for="CategoryId">Kategori<span class="he-required"> *</span></label><div class="he-with-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 5-9 5-9-5 9-5zM3 13l9 5 9-5M3 17l9 5 9-5" /></svg><select asp-for="CategoryId" asp-items="ViewBag.Categories" class="he-input" required><option value="">Seçiniz</option></select></div><span asp-validation-for="CategoryId" class="he-validation"></span></div>
+                        <div class="he-field"><label asp-for="DistrictId">Bölge<span class="he-required"> *</span></label><div class="he-with-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 1113 0c0 5.4-6.5 11-6.5 11zM12 10h.1" /></svg><select asp-for="DistrictId" asp-items="ViewBag.Districts" class="he-input" required><option value="">Seçiniz</option></select></div><span asp-validation-for="DistrictId" class="he-validation"></span></div>
+                    </div>
+                    <div class="he-row">
+                        <div class="he-field"><label asp-for="Address">Adres<span class="he-required"> *</span></label><div class="he-with-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 1113 0c0 5.4-6.5 11-6.5 11zM12 10h.1" /></svg><input asp-for="Address" class="he-input" required placeholder="Sokak, kapı numarası…" /></div><span asp-validation-for="Address" class="he-validation"></span></div>
+                        <div class="he-field"><span class="he-label">Şehir</span><div class="he-with-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6" /></svg><input class="he-input" value="Luzern, İsviçre" readonly aria-label="Şehir" /></div></div>
+                    </div>
+                </div>
+            </section>
+            <section class="he-panel">
+                <div class="he-panel-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6h17v12h-17zM12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5M7 12h.1M17 12h.1" /></svg><h2>Fiyat ve Kapasite</h2></div>
+                <div class="he-body">
+                    <div class="he-field">
+                        <label asp-for="PricePerNight">Gecelik Fiyat <span class="he-required">*</span></label>
+                        <div class="he-price-field"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6h17v12h-17zM12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5M7 12h.1M17 12h.1" /></svg>CHF</span><input asp-for="PricePerNight" class="he-input" type="number" min="0.01" step="0.01" required /></div>
+                        <span asp-validation-for="PricePerNight" class="he-validation"></span>
+                    </div>
+                    <div class="he-numbers">
+                        <div class="he-number">
+                            <label asp-for="GuestCapacity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4a3.5 3.5 0 100 7 3.5 3.5 0 000-7M5 20v-2a7 7 0 0114 0v2" /></svg>Misafir</label>
+                            <div class="he-stepper">
+                                <button type="button" data-step="-1" data-target="GuestCapacity" aria-label="Misafir azalt">−</button>
+                                <input asp-for="GuestCapacity" type="number" min="1" step="1" required />
+                                <button type="button" data-step="1" data-target="GuestCapacity" aria-label="Misafir artır">+</button>
+                            </div>
+                            <span asp-validation-for="GuestCapacity" class="he-validation"></span>
+                        </div>
+                        <div class="he-number">
+                            <label asp-for="BedroomCount"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v13M21 15v5M3 17h18v-4a3 3 0 00-3-3h-7v7M3 10h4a4 4 0 014 4" /></svg>Yatak odası</label>
+                            <div class="he-stepper">
+                                <button type="button" data-step="-1" data-target="BedroomCount" aria-label="Yatak odası azalt">−</button>
+                                <input asp-for="BedroomCount" type="number" min="0" step="1" required />
+                                <button type="button" data-step="1" data-target="BedroomCount" aria-label="Yatak odası artır">+</button>
+                            </div>
+                            <span asp-validation-for="BedroomCount" class="he-validation"></span>
+                        </div>
+                        <div class="he-number">
+                            <label asp-for="BedCount"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v13M21 15v5M3 17h18v-4a3 3 0 00-3-3h-7v7M3 10h4a4 4 0 014 4" /></svg>Yatak</label>
+                            <div class="he-stepper">
+                                <button type="button" data-step="-1" data-target="BedCount" aria-label="Yatak azalt">−</button>
+                                <input asp-for="BedCount" type="number" min="1" step="1" required />
+                                <button type="button" data-step="1" data-target="BedCount" aria-label="Yatak artır">+</button>
+                            </div>
+                            <span asp-validation-for="BedCount" class="he-validation"></span>
+                        </div>
+                        <div class="he-number">
+                            <label asp-for="BathroomCount"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16v3a5 5 0 01-5 5H9a5 5 0 01-5-5zM6 12V6a3 3 0 016 0M6 20l-1 2M18 20l1 2" /></svg>Banyo</label>
+                            <div class="he-stepper">
+                                <button type="button" data-step="-1" data-target="BathroomCount" aria-label="Banyo azalt">−</button>
+                                <input asp-for="BathroomCount" type="number" min="0" step="1" required />
+                                <button type="button" data-step="1" data-target="BathroomCount" aria-label="Banyo artır">+</button>
+                            </div>
+                            <span asp-validation-for="BathroomCount" class="he-validation"></span>
+                        </div>
+                        <div class="he-number">
+                            <label asp-for="SquareMeters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM8 16l8-8M12 8h4v4" /></svg>Alan (m²)</label>
+                            <div class="he-stepper">
+                                <button type="button" data-step="-1" data-target="SquareMeters" aria-label="Alan (m²) azalt">−</button>
+                                <input asp-for="SquareMeters" type="number" min="1" step="1" required />
+                                <button type="button" data-step="1" data-target="SquareMeters" aria-label="Alan (m²) artır">+</button>
+                            </div>
+                            <span asp-validation-for="SquareMeters" class="he-validation"></span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <section class="he-panel">
+                <div class="he-panel-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13V8a3 3 0 013-3h10a3 3 0 013 3v5M4 13a2 2 0 00-2 2v4h20v-4a2 2 0 00-2-2M6 15h12M5 19v2M19 19v2" /></svg><h2>Konaklama Olanakları</h2></div>
+                <div class="he-body">
+                    @if (amenities.Any())
+                    {
+                        <div class="he-amenities">
+                            @foreach (var amenity in amenities)
+                            {
+                                var isSelected = savedAmenityIds.Contains(amenity.AmenityId);
+                                var iconKey = (amenity.Icon ?? "").Trim();
+                                var customIcon = Uri.TryCreate(iconKey, UriKind.Absolute, out var iconUri)
+                                && iconUri.Scheme == Uri.UriSchemeHttps && !string.IsNullOrWhiteSpace(iconUri.Host);
+                                var iconPath = amenityIcons.TryGetValue(iconKey, out var path) ? path : "M12 3l2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z";
+                                <button type="button" class="he-amenity" data-amenity="@amenity.AmenityId" aria-pressed="@(isSelected ? "true" : "false")">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden="@(customIcon ? "hidden" : null)"><path d="@iconPath" /></svg>
+                                    @if (customIcon)
+                                    {
+                                        <img class="he-custom-icon-img" src="@iconUri.AbsoluteUri" alt="" referrerpolicy="no-referrer" onerror="this.hidden=true; this.previousElementSibling.removeAttribute('hidden');" />
+                                    }
+                                    @amenity.AmenityName
+                                    @if (!amenity.IsActive)
+                                    {
+                                        <small>(Pasif)</small>
+                                    }
+                                    <svg class="he-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4 10-10" /></svg>
+                                </button>
+                                <input type="hidden" name="AmenityIds" value="@amenity.AmenityId" disabled="@(!isSelected)" />
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <span class="he-help">Gösterilebilecek konaklama olanağı bulunmuyor.</span>
+                    }
+                    <span asp-validation-for="AmenityIds" class="he-validation"></span>
+                </div>
+            </section>
+        </div>
+        <div class="he-stack">
+            <section class="he-panel">
+                <div class="he-panel-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M8 8h.1" /></svg><h2>Konaklama Görselleri</h2><span class="he-meta" id="heImageCount">0 görsel</span></div>
+                <div class="he-body">
+                    <div class="he-cover">
+                        <div class="he-photo-placeholder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M8 8h.1" /></svg><span>Kapak görseli ekleyin</span></div>
+                        <img id="heCoverPreview" alt="Kapak görseli" hidden />
+                        <button type="button" class="he-cover-badge" id="heEditCover" title="Kapak görselinin URL adresini değiştir">Kapak Görseli</button>
+                    </div>
+                    <input asp-for="ImageUrl" type="hidden" /><span asp-validation-for="ImageUrl" class="he-validation"></span>
+                    <div class="he-gallery" id="heGallery">
+                        @foreach (var photo in Model.Images ?? new List<string>())
+                        {
+                            if (!string.IsNullOrWhiteSpace(photo))
+                            {
+                                <div class="he-photo-item">
+                                    <div class="he-thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M8 8h.1" /></svg><img alt="Ek konaklama görseli" hidden /><button type="button" class="he-edit-photo" data-edit-photo aria-label="Görsel adresini düzenle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5-10.5a2.8 2.8 0 00-4-4L4 16v4z" /></svg></button><button type="button" class="he-remove-photo" data-remove-photo aria-label="Görseli kaldır">×</button></div>
+                                    <input type="hidden" name="Images" value="@photo" />
+                                </div>
+                            }
+                        }
+                        <button type="button" class="he-add-tile" id="heAddTile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg><span>Fotoğraf Ekle</span></button>
+                    </div>
+                    <div class="he-add-row">
+                        <div class="he-with-icon he-url-entry">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a4 4 0 006 0l4-4a4 4 0 00-6-6l-2 2M14 11a4 4 0 00-6 0l-4 4a4 4 0 006 6l2-2" /></svg>
+                            <input id="hePhotoEntry" class="he-input" type="text" placeholder="Görsel URL'si ekleyin (https://…)" aria-label="Görsel URL'si" />
+                        </div>
+                        <button type="button" id="heAddPhoto" class="he-secondary">Ekle</button>
+                    </div>
+                    <span class="he-help" id="hePhotoMode" hidden></span>
+                    <span class="he-error" id="hePhotoMessage" aria-live="polite"></span>
+                </div>
+            </section>
+            <section class="he-panel">
+                <div class="he-panel-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v5h4l10 4V5L8 10H4zM8 15l2 5" /></svg><h2>Yayın Durumu ve Önizleme</h2><label class="he-status"><input asp-for="IsActive" type="checkbox" /><span id="heStatusText">Yayında</span></label></div>
+                <div class="he-body">
+                    <div class="he-mini">
+                        <div class="he-minipic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M8 8h.1" /></svg><img id="heMiniPreview" alt="Konaklamanın önizlemesi" hidden /></div>
+                        <div class="he-minibody">
+                            <strong class="he-minititle" id="heMiniTitle">Konaklama adı</strong>
+                            <span class="he-minilocation" id="heMiniCategory">Kategori</span>
+                            <span class="he-minilocation" id="heMiniLocation">Luzern, İsviçre</span>
+                            <span class="he-minispecs" id="heMiniSpecs">—</span>
+                            <span class="he-miniprice"><span id="heMiniPrice">CHF —</span> <small>/ gece</small></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="he-action-footer">
+                    <a asp-controller="House" asp-action="HouseList" class="he-action he-cancel">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                        Vazgeç
+                    </a>
+                    <button type="submit" class="he-action he-save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h14l2 2v14H4zM8 4v6h8V4M8 20v-6h8v6" /></svg>Değişiklikleri Kaydet</button>
+                </div>
+            </section>
+        </div>
+    </div>
+</form>
+
+<template id="hePhotoTemplate">
+    <div class="he-photo-item">
+        <div class="he-thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M8 8h.1" /></svg><img alt="Ek konaklama görseli" hidden /><button type="button" class="he-edit-photo" data-edit-photo aria-label="Görsel adresini düzenle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5-10.5a2.8 2.8 0 00-4-4L4 16v4z" /></svg></button><button type="button" class="he-remove-photo" data-remove-photo aria-label="Görseli kaldır">×</button></div>
+        <input type="hidden" name="Images" />
+    </div>
+</template>
+<script>
+    (function () {
+        var form = document.getElementById("houseEditor");
+        var byId = function(id) { return document.getElementById(id); };
+        var value = function(id) { return byId(id).value.trim(); };
+        function text(id, val) { byId(id).textContent = val; }
+        function selected(id, fallback) {
+            var el = byId(id);
+            return el.value && el.selectedIndex >= 0 ? el.options[el.selectedIndex].text : fallback;
+        }
+        function setImage(img, url) {
+            if (img.dataset.url === url) return;
+            img.dataset.url = url;
+            img.hidden = true;
+            if (url) img.src = url;
+            else img.removeAttribute("src");
+        }
+        function bindImage(img) {
+            img.addEventListener("load", function () { if (img.getAttribute("src")) img.hidden = false; });
+            img.addEventListener("error", function () { img.hidden = true; });
+        }
+        bindImage(byId("heCoverPreview"));
+        bindImage(byId("heMiniPreview"));
+        function updatePreview() {
+            var url = value("ImageUrl");
+            setImage(byId("heCoverPreview"), url);
+            setImage(byId("heMiniPreview"), url);
+            text("heMiniTitle", value("Title") || "Konaklama adı");
+            var region = selected("DistrictId", "");
+            var category = selected("CategoryId", "");
+            text("heMiniLocation", (region ? region + ", " : "") + "Luzern, İsviçre");
+            text("heMiniCategory", category || "Kategori seçiniz");
+            text("heMiniSpecs", (value("GuestCapacity") || "—") + " misafir · " + (value("BedroomCount") || "—") + " oda · " + (value("SquareMeters") || "—") + " m²");
+            var price = Number(value("PricePerNight"));
+            text("heMiniPrice", price > 0 ? "CHF " + new Intl.NumberFormat("tr-TR", {maximumFractionDigits:2}).format(price) : "CHF —");
+            var active = byId("IsActive").checked;
+            text("heStatusText", active ? "Yayında" : "Pasif");
+            byId("heStatusText").style.color = active ? "#33714E" : "#69727C";
+            var imageCount = Array.from(form.querySelectorAll('input[name="Images"]')).filter(function(input) { return input.value.trim(); }).length + (url ? 1 : 0);
+            text("heImageCount", imageCount + " görsel");
+        }
+
+        form.querySelectorAll("[data-step]").forEach(function(button) {
+            button.addEventListener("click", function() {
+                var input = byId(button.dataset.target);
+                var min = Number(input.min || 0);
+                var current = input.valueAsNumber;
+                if (!Number.isFinite(current)) current = min;
+                input.value = Math.max(min, Math.round(current + Number(button.dataset.step)));
+                input.dispatchEvent(new Event("input", {bubbles:true}));
+            });
+        });
+
+        var gallery = byId("heGallery");
+        var photoEntry = byId("hePhotoEntry");
+        var photoMsg = byId("hePhotoMessage");
+        var editItem = null;
+        var mode = "add";
+        function resetMode() {
+            mode = "add";
+            editItem = null;
+            photoEntry.value = "";
+            photoMsg.textContent = "";
+            byId("hePhotoMode").hidden = true;
+            byId("heAddPhoto").textContent = "Ekle";
+        }
+        function startEdit(item) {
+            editItem = item;
+            mode = item ? "edit" : "cover";
+            photoEntry.value = item ? item.querySelector('input[name="Images"]').value : value("ImageUrl");
+            byId("hePhotoMode").textContent = item ? "Ek görsel URL'sini değiştiriyorsunuz." : "Kapak görseli URL'sini değiştiriyorsunuz.";
+            byId("hePhotoMode").hidden = false;
+            byId("heAddPhoto").textContent = "Güncelle";
+            photoMsg.textContent = "";
+            photoEntry.focus();
+            photoEntry.select();
+        }
+        function refreshPhoto(item) {
+            setImage(item.querySelector("img"), item.querySelector('input[name="Images"]').value.trim());
+            updatePreview();
+        }
+        function bindPhoto(item) {
+            bindImage(item.querySelector("img"));
+            item.querySelector("[data-edit-photo]").addEventListener("click", function() { startEdit(item); });
+            item.querySelector("[data-remove-photo]").addEventListener("click", function() {
+                if (editItem === item) resetMode();
+                item.remove();
+                updatePreview();
+            });
+            refreshPhoto(item);
+        }
+        gallery.querySelectorAll(".he-photo-item").forEach(bindPhoto);
+        function addPhoto() {
+            var url = photoEntry.value.trim();
+            if (!url) { photoEntry.focus(); return false; }
+            var asCover = mode === "cover" || (mode === "add" && !value("ImageUrl"));
+            var duplicate = (!asCover && url === value("ImageUrl")) || Array.from(form.querySelectorAll('input[name="Images"]')).some(function(input) {
+                return !(editItem && input.closest(".he-photo-item") === editItem) && input.value.trim() === url;
+            });
+            if (duplicate) {
+                photoMsg.textContent = "Bu görsel zaten eklenmiş.";
+                return false;
+            }
+            if (asCover) {
+                byId("ImageUrl").value = url;
+            } else if (mode === "edit" && editItem) {
+                editItem.querySelector('input[name="Images"]').value = url;
+                refreshPhoto(editItem);
+            } else {
+                var item = byId("hePhotoTemplate").content.firstElementChild.cloneNode(true);
+                item.querySelector('input[name="Images"]').value = url;
+                gallery.insertBefore(item, byId("heAddTile"));
+                bindPhoto(item);
+            }
+            resetMode();
+            updatePreview();
+            return true;
+        }
+        byId("heEditCover").addEventListener("click", function() { startEdit(null); });
+        byId("heAddTile").addEventListener("click", function() { resetMode(); photoEntry.focus(); });
+        byId("heAddPhoto").addEventListener("click", addPhoto);
+        photoEntry.addEventListener("input", function() { photoMsg.textContent = ""; });
+        photoEntry.addEventListener("keydown", function(e) { if (e.key === "Enter") { e.preventDefault(); addPhoto(); } });
+
+        form.querySelectorAll("[data-amenity]").forEach(function(button) {
+            button.addEventListener("click", function() {
+                var enabled = button.getAttribute("aria-pressed") !== "true";
+                button.setAttribute("aria-pressed", enabled ? "true" : "false");
+                button.nextElementSibling.disabled = !enabled;
+            });
+        });
+        form.addEventListener("input", updatePreview);
+        form.addEventListener("change", updatePreview);
+        form.addEventListener("submit", function(e) {
+            if (photoEntry.value.trim() && !addPhoto()) { e.preventDefault(); photoEntry.focus(); return; }
+            if (!value("ImageUrl")) {
+                e.preventDefault();
+                photoMsg.textContent = "Lütfen önce kapak görseli ekleyin.";
+                photoEntry.focus();
+                return;
+            }
+        });
+        updatePreview();
+    })();
+</script>

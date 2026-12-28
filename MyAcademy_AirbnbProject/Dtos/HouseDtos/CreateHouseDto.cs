@@ -15,7 +15,7 @@ namespace MyAcademy_AirbnbProject.Dtos.HouseDtos
 
         public string Address { get; set; }
 
-        public string District { get; set; }
+        public string DistrictId { get; set; }
 
         public decimal PricePerNight { get; set; }
 
@@ -31,12 +31,12 @@ namespace MyAcademy_AirbnbProject.Dtos.HouseDtos
 
         public string ImageUrl { get; set; }
 
-        public List<string> Images { get; set; } 
+        public List<string> Images { get; set; } = new();
 
-        public List<string> Amenities { get; set; } 
+        public List<string> AmenityIds { get; set; } = new();
 
-        public bool IsActive { get; set; } 
+        public bool IsActive { get; set; } = true;
 
-        public DateTime CreatedDate { get; set; } 
+        public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
     }
 }

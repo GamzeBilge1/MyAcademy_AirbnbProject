@@ -1,0 +1,811 @@
+﻿@model List<ResultHouseDto>
+@{
+    ViewData["Title"] = "Konaklama Listesi";
+    ViewData["Breadcrumb"] = ViewData["Title"];
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+
+    var houses = Model ?? new List<ResultHouseDto>();
+    var activeCount = houses.Count(x => x.IsActive);
+}
+
+<style>
+    .hp-overview {
+        display: grid;
+        grid-template-columns: repeat(3,minmax(0,1fr));
+        gap: 14px;
+        margin-bottom: 20px;
+    }
+
+    .hp-stat {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        padding: 16px 18px;
+        min-width: 0;
+    }
+
+    .hp-stat-icon {
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        background: #F4EBDD;
+        color: #95632E;
+        flex: none;
+    }
+
+        .hp-stat-icon svg {
+            width: 21px;
+            height: 21px;
+        }
+
+        .hp-stat-icon.is-active {
+            background: #E7F2EB;
+            color: #30724F;
+        }
+
+        .hp-stat-icon.is-passive {
+            background: #EEF0F2;
+            color: #68717D;
+        }
+
+    .hp-stat-label {
+        font-size: 12px;
+        color: var(--muted);
+    }
+
+    .hp-stat-value {
+        display: block;
+        margin-top: 3px;
+        font-size: 23px;
+        font-weight: 700;
+        line-height: 1.1;
+        color: var(--text);
+    }
+
+    .hp-tools {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin: 0 0 18px;
+    }
+
+    .hp-search {
+        position: relative;
+        flex: 1;
+        min-width: 180px;
+        max-width: 390px;
+    }
+
+        .hp-search svg {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 18px;
+            height: 18px;
+            color: var(--muted);
+            pointer-events: none;
+        }
+
+        .hp-search input, .hp-filter {
+            height: 40px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius-s);
+            background: #fff;
+            color: var(--text);
+            font: inherit;
+            font-size: 13.5px;
+        }
+
+        .hp-search input {
+            width: 100%;
+            padding: 0 12px 0 38px;
+        }
+
+    .hp-filter {
+        padding: 0 10px;
+        max-width: 100%;
+    }
+
+        .hp-search input:focus, .hp-filter:focus {
+            outline: none;
+            border-color: var(--accent-dark);
+            box-shadow: 0 0 0 3px var(--accent-soft);
+        }
+
+    .hp-count {
+        margin-left: auto;
+        color: var(--muted);
+        font-size: 13px;
+        white-space: nowrap;
+    }
+
+    .hp-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill,minmax(min(100%,290px),1fr));
+        gap: 18px;
+        align-items: stretch;
+    }
+
+    .hp-card {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 3px 10px rgba(22,32,42,.035);
+        transition: box-shadow .18s,border-color .18s;
+    }
+
+        .hp-card:hover {
+            box-shadow: 0 8px 24px rgba(22,32,42,.08);
+            border-color: #D6D4CE;
+        }
+
+        .hp-card[hidden], .hp-empty[hidden] {
+            display: none !important;
+        }
+
+    .hp-photo {
+        position: relative;
+        aspect-ratio: 16/10;
+        width: 100%;
+        overflow: hidden;
+        background: #ECEBE6;
+        display: grid;
+        place-items: center;
+        color: #9D9B92;
+    }
+
+    .hp-placeholder {
+        display: grid;
+        justify-items: center;
+        gap: 6px;
+        font-size: 12px;
+    }
+
+        .hp-placeholder svg {
+            width: 35px;
+            height: 35px;
+        }
+
+    .hp-photo img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .hp-photo .hp-slide {
+        display: none;
+    }
+
+        .hp-photo .hp-slide.is-current:not(.is-broken) {
+            display: block;
+        }
+
+    .hp-nav {
+        position: absolute;
+        z-index: 2;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 32px;
+        height: 32px;
+        border: 0;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: rgba(255,255,255,.94);
+        color: #26313B;
+        box-shadow: 0 2px 8px #0002;
+        cursor: pointer;
+    }
+
+        .hp-nav:hover {
+            background: #fff;
+        }
+
+        .hp-nav:focus-visible, .hp-dot:focus-visible {
+            outline: 2px solid #A66A2C;
+            outline-offset: 3px;
+        }
+
+        .hp-nav.prev {
+            left: 10px;
+        }
+
+        .hp-nav.next {
+            right: 10px;
+        }
+
+        .hp-nav svg {
+            width: 17px;
+            height: 17px;
+        }
+
+    .hp-dots {
+        position: absolute;
+        z-index: 2;
+        bottom: 11px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        max-width: 90%;
+        flex-wrap: wrap;
+        padding: 3px 7px;
+        border-radius: 999px;
+        background: rgba(0,0,0,.24);
+    }
+
+    .hp-dot {
+        width: 15px;
+        height: 17px;
+        display: grid;
+        place-items: center;
+        border: 0;
+        padding: 0;
+        border-radius: 9px;
+        background: transparent;
+        cursor: pointer;
+    }
+
+        .hp-dot:after {
+            content: "";
+            display: block;
+            width: 6px;
+            height: 6px;
+            border-radius: 999px;
+            background: #FFFFFF99;
+            transition: width .15s,background .15s;
+        }
+
+        .hp-dot.is-current:after {
+            width: 10px;
+            background: #fff;
+        }
+
+    .hp-photo-count {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        border-radius: 999px;
+        background: rgba(22,32,42,.65);
+        color: #fff;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 5px 9px;
+        z-index: 2;
+    }
+
+    .hp-status {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 999px;
+        padding: 6px 10px;
+        background: #fff;
+        box-shadow: 0 1px 5px #00000012;
+        font-size: 12px;
+        font-weight: 600;
+        color: #52606C;
+    }
+
+        .hp-status:before {
+            content: "";
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #8A929B;
+        }
+
+        .hp-status.on {
+            color: #246344;
+        }
+
+            .hp-status.on:before {
+                background: #42976E;
+            }
+
+    .hp-body {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 16px 17px;
+        flex: 1;
+    }
+
+    .hp-category {
+        align-self: flex-start;
+        color: #875A2A;
+        font-size: 11.5px;
+        font-weight: 600;
+        background: #F5ECDD;
+        border-radius: 5px;
+        padding: 4px 8px;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .hp-title {
+        margin: 0;
+        color: var(--text);
+        font-size: 17px;
+        font-weight: 700;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+    }
+
+    .hp-location {
+        display: flex;
+        gap: 5px;
+        align-items: center;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.4;
+        margin-top: 5px;
+    }
+
+        .hp-location svg {
+            width: 15px;
+            height: 15px;
+            flex: none;
+        }
+
+    .hp-specs {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+        color: var(--muted);
+        font-size: 12.5px;
+        margin-top: 2px;
+    }
+
+        .hp-specs span {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            white-space: nowrap;
+        }
+
+        .hp-specs svg {
+            width: 16px;
+            height: 16px;
+            flex: none;
+        }
+
+    .hp-amenities {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .hp-amenity {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 8px;
+        border: 1px solid #D5E5F1;
+        border-radius: 6px;
+        background: #EAF3FA;
+        color: #315E80;
+        font-size: 11.5px;
+        font-weight: 600;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+    }
+
+        .hp-amenity:nth-child(3n+2) {
+            background: #EAF4ED;
+            border-color: #D5E7D9;
+            color: #316B47;
+        }
+
+        .hp-amenity:nth-child(3n+3) {
+            background: #F8EEE0;
+            border-color: #EEDBC1;
+            color: #875621;
+        }
+
+        .hp-amenity[hidden] {
+            display: none !important;
+        }
+
+        .hp-amenity svg {
+            width: 13px;
+            height: 13px;
+            flex: none;
+        }
+
+    .hp-amenity-more {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 5px 9px;
+        min-height: 28px;
+        border: 1px solid #D9DCE2;
+        border-radius: 6px;
+        background: #F0F2F5;
+        color: #536172;
+        font: inherit;
+        font-size: 11.5px;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+        .hp-amenity-more:hover {
+            background: #E5E9EF;
+            color: #26313B;
+        }
+
+        .hp-amenity-more:focus-visible {
+            outline: 2px solid #A66A2C;
+            outline-offset: 3px;
+        }
+
+    .hp-price {
+        margin-top: auto;
+        padding-top: 10px;
+        border-top: 1px solid var(--line);
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 5px;
+        color: var(--text);
+    }
+
+        .hp-price strong {
+            font-size: 22px;
+            font-weight: 750;
+            letter-spacing: -.5px;
+        }
+
+        .hp-price small {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+    .hp-actions {
+        display: flex;
+        gap: 8px;
+        padding: 0 17px 16px;
+    }
+
+    .hp-btn {
+        flex: 1;
+        min-width: 0;
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+        justify-content: center;
+        height: 36px;
+        padding: 0 8px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius-s);
+        background: #fff;
+        color: var(--text);
+        font: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+        text-decoration: none;
+    }
+
+        .hp-btn svg {
+            width: 15px;
+            height: 15px;
+            flex: none;
+        }
+
+        .hp-btn:hover {
+            background: #F7F7F5;
+            border-color: #C9CED6;
+        }
+
+        .hp-btn.is-danger {
+            flex: 0 0 auto;
+            color: var(--danger-tx);
+            border-color: #EFD3D1;
+            padding: 0 13px;
+        }
+
+            .hp-btn.is-danger:hover {
+                background: var(--danger-bg);
+                border-color: var(--danger);
+            }
+
+    .hp-empty {
+        padding: 52px 18px;
+        text-align: center;
+        border: 1px dashed var(--line);
+        border-radius: 12px;
+        color: var(--muted);
+        background: #fff;
+    }
+
+        .hp-empty a {
+            color: var(--accent-dark);
+            font-weight: 600;
+        }
+
+    @@media(max-width:650px) {
+        .hp-overview {
+            gap: 8px;
+        }
+
+        .hp-stat {
+            padding: 12px 8px;
+            gap: 7px;
+        }
+
+        .hp-stat-icon {
+            display: none;
+        }
+
+        .hp-stat-value {
+            font-size: 20px;
+        }
+
+        .hp-stat-label {
+            font-size: 11px;
+        }
+
+        .hp-search {
+            flex-basis: 100%;
+            max-width: none;
+        }
+
+        .hp-count {
+            margin-left: 0;
+        }
+    }
+</style>
+
+<section class="page-head">
+    <div>
+        <h1>Konaklamalar</h1>
+        <p>Konaklama ilanlarını, fiyatlarını ve yayın durumlarını yönetin.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-controller="House" asp-action="CreateHouse" class="btn btn-accent">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+            Yeni Konaklama
+        </a>
+    </div>
+</section>
+
+<div class="hp-overview">
+    <div class="hp-stat">
+        <span class="hp-stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6" /></svg></span>
+        <div><span class="hp-stat-label">Toplam Konaklama</span><strong class="hp-stat-value">@houses.Count</strong></div>
+    </div>
+    <div class="hp-stat">
+        <span class="hp-stat-icon is-active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5" /><path d="m8 12 2.5 2.5 5.5-5.5" /></svg></span>
+        <div><span class="hp-stat-label">Aktif</span><strong class="hp-stat-value">@activeCount</strong></div>
+    </div>
+    <div class="hp-stat">
+        <span class="hp-stat-icon is-passive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="8.5" /><path d="M9.5 9v6M14.5 9v6" /></svg></span>
+        <div><span class="hp-stat-label">Pasif</span><strong class="hp-stat-value">@(houses.Count - activeCount)</strong></div>
+    </div>
+</div>
+
+@if (houses.Any())
+{
+    <div class="hp-tools">
+        <label class="hp-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.2-4.2" /></svg>
+            <input id="houseSearch" type="search" placeholder="Konaklama veya bölge ara…" aria-label="Konaklama ara" autocomplete="off" />
+        </label>
+        <select class="hp-filter" id="houseCategory" aria-label="Kategori filtresi">
+            <option value="">Tüm kategoriler</option>
+            @foreach (var category in houses.Select(x => x.CategoryName).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().OrderBy(x => x))
+            {
+                <option value="@category">@category</option>
+            }
+        </select>
+        <select class="hp-filter" id="houseStatus" aria-label="Durum filtresi">
+            <option value="">Tüm durumlar</option>
+            <option value="active">Aktif</option>
+            <option value="passive">Pasif</option>
+        </select>
+        <span class="hp-count" id="houseCount" aria-live="polite">@houses.Count konaklama</span>
+    </div>
+
+    <div class="hp-grid" aria-label="Konaklama listesi">
+        @foreach (var item in houses)
+        {
+            var photos = new[] { item.ImageUrl }
+            .Concat(item.Images ?? new List<string>())
+            .Where(url => !string.IsNullOrWhiteSpace(url))
+            .Select(url => url.Trim())
+            .Distinct()
+            .ToList();
+
+            var amenities = (item.AmenityNames ?? new List<string>())
+            .Where(x => !string.IsNullOrWhiteSpace(x))
+            .Select(x => x.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+            <article class="hp-card" data-search="@($"{item.Title} {item.CategoryName} {item.DistrictName} {item.Address}")" data-category="@item.CategoryName" data-status="@(item.IsActive ? "active" : "passive")">
+                <div class="hp-photo">
+                    <div class="hp-placeholder">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6" /></svg>
+                        <span>Görsel yok</span>
+                    </div>
+                    @for (var i = 0; i < photos.Count; i++)
+                    {
+                        <img class="hp-slide @(i == 0 ? "is-current" : "")" src="@photos[i]"
+                             alt="@($"{item.Title} — Görsel {i + 1}")" loading="lazy"
+                             aria-hidden="@(i == 0 ? "false" : "true")"
+                             onerror="this.classList.add('is-broken')" />
+                    }
+                    @if (photos.Count > 1)
+                    {
+                        <span class="hp-photo-count" aria-live="polite">1 / @photos.Count</span>
+                        <button type="button" class="hp-nav prev" aria-label="Önceki fotoğraf">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6" /></svg>
+                        </button>
+                        <button type="button" class="hp-nav next" aria-label="Sonraki fotoğraf">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6" /></svg>
+                        </button>
+                        <div class="hp-dots" aria-label="Fotoğraf seçimi">
+                            @for (var i = 0; i < photos.Count; i++)
+                            {
+                                <button type="button" class="hp-dot @(i == 0 ? "is-current" : "")"
+                                        data-photo-index="@i" aria-label="@($"Fotoğraf {i + 1}")"
+                                        aria-pressed="@(i == 0 ? "true" : "false")"></button>
+                            }
+                        </div>
+                    }
+                    <span class="hp-status @(item.IsActive ? "on" : "")">@(item.IsActive ? "Aktif" : "Pasif")</span>
+                </div>
+                <div class="hp-body">
+                    <span class="hp-category">@item.CategoryName</span>
+                    <div>
+                        <h2 class="hp-title">@item.Title</h2>
+                        <div class="hp-location">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 1113 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></svg>
+                            <span>@item.DistrictName, Luzern</span>
+                        </div>
+                    </div>
+                    <div class="hp-specs">
+                        <span title="Misafir kapasitesi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="7.5" r="3.5" /><path d="M5 20v-2a7 7 0 0114 0v2" /></svg>@item.GuestCapacity kişi</span>
+                        <span title="Yatak odası"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v13M21 15v5M3 17h18v-4a3 3 0 00-3-3h-7v7M3 10h4a4 4 0 014 4" /></svg>@item.BedroomCount oda</span>
+                        <span title="Konaklama alanı"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2" /><path d="m8 16 8-8M12 8h4v4" /></svg>@item.SquareMeters m²</span>
+                    </div>
+                    @if (amenities.Any())
+                    {
+                        <ul class="hp-amenities" aria-label="Konaklama olanakları">
+                            @for (var j = 0; j < amenities.Count; j++)
+                            {
+                                <li class="hp-amenity" data-extra-amenity="@(j >= 3 ? "true" : "false")" hidden="@(j >= 3 ? "hidden" : null)">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
+                                    @amenities[j]
+                                </li>
+                            }
+                            @if (amenities.Count > 3)
+                            {
+                                <li>
+                                    <button type="button" class="hp-amenity-more" data-extra-count="@(amenities.Count - 3)" aria-expanded="false" aria-label="@(amenities.Count - 3) olanak daha göster">+@(amenities.Count - 3)</button>
+                                </li>
+                            }
+                        </ul>
+                    }
+                    <div class="hp-price">
+                        <strong>@item.PricePerNight.ToString("N2")</strong>
+                        <small>CHF / gece</small>
+                    </div>
+                </div>
+                <div class="hp-actions">
+                    <a asp-controller="House" asp-action="UpdateHouse" asp-route-id="@item.HouseId" class="hp-btn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5-10.5a2.8 2.8 0 00-4-4L4 16v4zM13.5 6.5l4 4" /></svg>Düzenle
+                    </a>
+                    <a asp-controller="House" asp-action="DeleteHouse" asp-route-id="@item.HouseId" class="hp-btn is-danger" data-house-delete="@item.Title">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" /></svg>Sil
+                    </a>
+                </div>
+            </article>
+        }
+    </div>
+    <div class="hp-empty" id="houseNoMatch" hidden>Aramanızla eşleşen konaklama bulunamadı.</div>
+}
+else
+{
+    <div class="hp-empty">Henüz konaklama eklenmemiş. <a asp-controller="House" asp-action="CreateHouse">İlk konaklamayı ekleyin.</a></div>
+}
+
+<script>
+    (function () {
+        document.querySelectorAll(".hp-photo").forEach(function (gallery) {
+            var slides = Array.from(gallery.querySelectorAll(".hp-slide"));
+            var dots = Array.from(gallery.querySelectorAll(".hp-dot"));
+            if (slides.length < 2) return;
+            var index = 0;
+            var counter = gallery.querySelector(".hp-photo-count");
+
+            function show(next) {
+                index = (next + slides.length) % slides.length;
+                slides.forEach(function (slide, i) {
+                    slide.classList.toggle("is-current", i === index);
+                    slide.setAttribute("aria-hidden", i === index ? "false" : "true");
+                });
+                dots.forEach(function (dot, i) {
+                    dot.classList.toggle("is-current", i === index);
+                    dot.setAttribute("aria-pressed", i === index ? "true" : "false");
+                });
+                counter.textContent = (index + 1) + " / " + slides.length;
+            }
+
+            gallery.querySelector(".hp-nav.prev").addEventListener("click", function () { show(index - 1); });
+            gallery.querySelector(".hp-nav.next").addEventListener("click", function () { show(index + 1); });
+            dots.forEach(function (dot) {
+                dot.addEventListener("click", function () { show(Number(dot.dataset.photoIndex)); });
+            });
+        });
+
+        document.querySelectorAll(".hp-amenity-more").forEach(function (button) {
+            button.addEventListener("click", function () {
+                var expanded = button.getAttribute("aria-expanded") === "true";
+                var list = button.closest(".hp-amenities");
+                list.querySelectorAll('[data-extra-amenity="true"]').forEach(function (item) {
+                    item.hidden = expanded;
+                });
+                button.setAttribute("aria-expanded", String(!expanded));
+                button.textContent = expanded ? "+" + button.dataset.extraCount : "− Daha az";
+                button.setAttribute("aria-label", expanded ? button.dataset.extraCount + " olanak daha göster" : "Ek olanakları gizle");
+            });
+        });
+
+        document.querySelectorAll("[data-house-delete]").forEach(function (link) {
+            link.addEventListener("click", function (e) {
+                if (!confirm('"' + link.dataset.houseDelete + '" konaklaması silinecek. Devam edilsin mi?')) e.preventDefault();
+            });
+        });
+        var input = document.getElementById("houseSearch");
+        var status = document.getElementById("houseStatus");
+        var category = document.getElementById("houseCategory");
+        if (!input || !status || !category) return;
+        var cards = document.querySelectorAll(".hp-card");
+        var noMatch = document.getElementById("houseNoMatch");
+        var count = document.getElementById("houseCount");
+        function normalize(value) { return (value || "").toLocaleLowerCase("tr-TR").trim(); }
+        function filter() {
+            var query = normalize(input.value), visible = 0;
+            cards.forEach(function (card) {
+                var show = (!query || normalize(card.dataset.search).includes(query))
+                    && (!status.value || card.dataset.status === status.value)
+                    && (!category.value || card.dataset.category === category.value);
+                card.hidden = !show;
+                if (show) visible++;
+            });
+            noMatch.hidden = visible !== 0;
+            count.textContent = visible + " konaklama";
+        }
+        input.addEventListener("input", filter);
+        status.addEventListener("change", filter);
+        category.addEventListener("change", filter);
+    })();
+</script>

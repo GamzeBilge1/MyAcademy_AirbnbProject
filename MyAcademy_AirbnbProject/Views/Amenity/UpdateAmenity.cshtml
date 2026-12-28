@@ -1,0 +1,723 @@
+﻿@using MyAcademy_AirbnbProject.Dtos.AmenityDtos
+@model GetByIdAmenityDto
+@{
+    ViewData["Title"] = "Olanağı Düzenle";
+    ViewData["Breadcrumb"] = ViewData["Title"];
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+
+    var icons = new Dictionary<string, (string Path, string Tone)>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["wifi"] = ("M3 8a14 14 0 0118 0M6 12a9 9 0 0112 0M9 16a4 4 0 016 0M12 20h.1", "blue"),
+                ["parking"] = ("M5 10l2-5h10l2 5M4 10h16v8H4zM6 18v2M18 18v2M7 14h.1M17 14h.1", "green"),
+                ["balcony"] = ("M4 10h16M5 10v9M10 10v9M14 10v9M19 10v9M3 19h18M8 10V4h8v6", "amber"),
+                ["kitchen"] = ("M4 10h16v7a3 3 0 01-3 3H7a3 3 0 01-3-3zM2 12h2M20 12h2M9 6h6M12 4v2", "purple"),
+                ["garden"] = ("M20 4C7 4 4 10 8 16c6 5 12-2 12-12zM4 20l10-10", "green"),
+                ["washing-machine"] = ("M5 3h14v18H5zM5 7h14M12 10a4 4 0 100 8 4 4 0 000-8M8 5h.1", "purple"),
+                ["heating"] = ("M6 21V3M10 21V3M14 21V3M18 21V3M3 8h18M3 16h18", "amber"),
+                ["air-conditioning"] = ("M4 4h16v8H4zM7 8h10M7 15c0 3-2 4-2 6M12 15v6M17 15c0 3 2 4 2 6", "blue"),
+                ["tv"] = ("M3 4h18v13H3zM8 21h8M12 17v4", "purple"),
+                ["fireplace"] = ("M12 3c1 5 6 7 6 12a6 6 0 01-12 0c0-3 2-5 4-7 0 3 2 4 2 4s3-4 0-9z", "amber"),
+                ["pool"] = ("M7 4v12M17 4v12M7 8h10M7 12h10M2 18q2-3 5 0t5 0t5 0t5 0M2 22q2-3 5 0t5 0t5 0t5 0", "blue"),
+                ["lake-view"] = ("M3 15l6-8 5 6 3-4 4 6M2 19q2-2 5 0t5 0t5 0t5 0", "green")
+            };
+    var iconLabels = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["wifi"] = "Wi-Fi",
+                ["parking"] = "Otopark",
+                ["balcony"] = "Balkon",
+                ["kitchen"] = "Mutfak",
+                ["garden"] = "Bahçe",
+                ["washing-machine"] = "Çamaşır Makinesi",
+                ["heating"] = "Isıtma",
+                ["air-conditioning"] = "Klima",
+                ["tv"] = "Televizyon",
+                ["fireplace"] = "Şömine",
+                ["pool"] = "Havuz",
+                ["lake-view"] = "Göl Manzarası"
+            };
+    var selectedKey = (Model?.Icon ?? "").Trim();
+    var hasCustomIcon = Uri.TryCreate(selectedKey, UriKind.Absolute, out var customIconUri)
+        && customIconUri.Scheme == Uri.UriSchemeHttps && !string.IsNullOrWhiteSpace(customIconUri.Host);
+    var fallbackPath = "M12 3l2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z";
+    var selected = icons.TryGetValue(selectedKey, out var currentIcon) ? currentIcon : (fallbackPath, "neutral");
+    var active = Model?.IsActive ?? true;
+    var title = string.IsNullOrWhiteSpace(Model?.AmenityName) ? "Olanak adı" : Model.AmenityName;
+}
+
+<style>
+    .ae-title {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        min-width: 0;
+    }
+
+    .ae-page-icon {
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        flex: none;
+        border-radius: 11px;
+        background: #F1E7D7;
+        color: #95602D;
+    }
+
+        .ae-page-icon svg {
+            width: 25px;
+            height: 25px;
+        }
+
+    .ae-grid {
+        display: grid;
+        grid-template-columns: minmax(0,1.6fr) minmax(0,1fr);
+        gap: 18px;
+        align-items: start;
+    }
+
+    .ae-stack {
+        display: grid;
+        gap: 18px;
+        min-width: 0;
+    }
+
+    .ae-panel {
+        background: #fff;
+        border: 1px solid var(--line,#E0DFDA);
+        border-radius: 12px;
+        min-width: 0;
+        overflow: hidden;
+        box-shadow: 0 3px 10px rgba(22,32,42,.035);
+    }
+
+    .ae-head {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 14px 17px;
+        background: #FBFAF8;
+        border-bottom: 1px solid var(--line,#E0DFDA);
+    }
+
+        .ae-head h2 {
+            margin: 0;
+            font-size: 15.5px;
+            font-weight: 700;
+            color: var(--text,#16202A);
+        }
+
+        .ae-head svg {
+            width: 20px;
+            height: 20px;
+            flex: none;
+            color: #95602D;
+        }
+
+    .ae-body {
+        display: grid;
+        gap: 18px;
+        padding: 18px;
+        min-width: 0;
+    }
+
+    .ae-field {
+        display: grid;
+        gap: 7px;
+        min-width: 0;
+    }
+
+        .ae-label, .ae-field label, .ae-picker legend {
+            color: var(--text,#16202A);
+            font-size: 13.5px;
+            font-weight: 650;
+        }
+
+    .ae-required {
+        color: #B64A44;
+    }
+
+    .ae-input {
+        width: 100%;
+        height: 43px;
+        min-width: 0;
+        padding: 0 11px;
+        border: 1px solid var(--line,#D9D9D6);
+        border-radius: 7px;
+        background: #fff;
+        color: var(--text,#16202A);
+        font: inherit;
+        font-size: 14px;
+    }
+
+        .ae-input:focus {
+            outline: none;
+            border-color: #A66A2C;
+            box-shadow: 0 0 0 3px #A66A2C18;
+        }
+
+    .ae-picker {
+        border: 0;
+        padding: 0;
+        margin: 0;
+        min-width: 0;
+    }
+
+        .ae-picker legend {
+            margin-bottom: 10px;
+            padding: 0;
+        }
+
+    .ae-icons {
+        display: grid;
+        grid-template-columns: repeat(4,minmax(0,1fr));
+        gap: 10px;
+    }
+
+    .ae-choice {
+        display: block;
+        position: relative;
+        min-width: 0;
+        cursor: pointer;
+    }
+
+        .ae-choice input {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: 0;
+            opacity: 0;
+        }
+
+    .ae-choice-box {
+        position: relative;
+        display: grid;
+        place-items: center;
+        min-height: 78px;
+        height: 100%;
+        padding: 10px 8px;
+        border: 1px solid var(--line,#DDD);
+        border-radius: 9px;
+        text-align: center;
+        color: var(--text,#16202A);
+        background: #fff;
+        transition: background .15s,border-color .15s;
+    }
+
+        .ae-choice-box:hover {
+            background: #FBFAF7;
+            border-color: #BDA487;
+        }
+
+    .ae-choice input:checked + .ae-choice-box {
+        border-color: #A66A2C;
+        background: #FDF8F0;
+        box-shadow: 0 0 0 1px #A66A2C;
+    }
+
+    .ae-choice input:focus-visible + .ae-choice-box {
+        outline: 2px solid #A66A2C;
+        outline-offset: 3px;
+    }
+
+    .ae-check {
+        display: none;
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: #95602D;
+        color: #fff;
+        align-items: center;
+        justify-content: center;
+    }
+
+        .ae-check svg {
+            width: 12px;
+            height: 12px;
+        }
+
+    .ae-choice input:checked + .ae-choice-box .ae-check {
+        display: flex;
+    }
+
+    .ae-icon {
+        display: grid;
+        place-items: center;
+        width: 45px;
+        height: 45px;
+        flex: none;
+        border-radius: 9px;
+        background: #F0EEEA;
+        color: #756A5D;
+    }
+
+        .ae-icon svg {
+            width: 25px;
+            height: 25px;
+        }
+
+        .ae-icon img {
+            width: 70%;
+            height: 70%;
+            object-fit: contain;
+        }
+
+            .ae-icon img[hidden], .ae-icon svg[hidden] {
+                display: none !important;
+            }
+
+    .ae-custom-icon {
+        display: grid;
+        gap: 7px;
+        margin-top: 15px;
+    }
+
+        .ae-custom-icon small {
+            font-size: 12px;
+            color: var(--muted,#69727C);
+        }
+
+    .ae-icon.blue {
+        background: #E0EFF9;
+        color: #28699A;
+    }
+
+    .ae-icon.green {
+        background: #E3F0E1;
+        color: #397343;
+    }
+
+    .ae-icon.amber {
+        background: #FAE9D0;
+        color: #9B6427;
+    }
+
+    .ae-icon.purple {
+        background: #EEE8F8;
+        color: #6B5298;
+    }
+
+    .ae-status-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+    }
+
+        .ae-status-row b {
+            display: block;
+            color: var(--text,#16202A);
+            font-size: 14px;
+        }
+
+        .ae-status-row small {
+            display: block;
+            color: var(--muted,#69727C);
+            font-size: 12px;
+            line-height: 1.45;
+            margin-top: 4px;
+        }
+
+    .ae-switch {
+        appearance: none;
+        width: 42px;
+        height: 24px;
+        flex: none;
+        margin: 0;
+        position: relative;
+        border: 0;
+        border-radius: 99px;
+        background: #A0A5AB;
+        cursor: pointer;
+        transition: background .15s;
+    }
+
+        .ae-switch:checked {
+            background: #3C925C;
+        }
+
+        .ae-switch::before {
+            content: "";
+            position: absolute;
+            left: 3px;
+            top: 3px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #fff;
+            transition: transform .15s;
+        }
+
+        .ae-switch:checked::before {
+            transform: translateX(18px);
+        }
+
+        .ae-switch:focus-visible {
+            outline: 2px solid #A66A2C;
+            outline-offset: 3px;
+        }
+
+    .ae-preview {
+        border: 1px solid var(--line,#E0DFDA);
+        border-radius: 10px;
+        padding: 14px;
+        background: #fff;
+        display: grid;
+        gap: 13px;
+    }
+
+    .ae-preview-main {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        min-width: 0;
+    }
+
+        .ae-preview-main .ae-icon {
+            width: 65px;
+            height: 65px;
+            border-radius: 11px;
+        }
+
+            .ae-preview-main .ae-icon svg {
+                width: 35px;
+                height: 35px;
+            }
+
+    .ae-preview-info {
+        min-width: 0;
+        display: grid;
+        justify-items: start;
+        gap: 7px;
+    }
+
+        .ae-preview-info strong {
+            color: var(--text,#16202A);
+            font-size: 16px;
+            overflow-wrap: anywhere;
+        }
+
+    .ae-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        border-radius: 999px;
+        padding: 4px 9px;
+        font-size: 11.5px;
+        font-weight: 650;
+        color: #95602D;
+        background: #FAECD7;
+    }
+
+        .ae-badge.on {
+            color: #317249;
+            background: #E4F2E6;
+        }
+
+        .ae-badge::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+    .ae-actions {
+        display: grid;
+        grid-template-columns: minmax(0,.35fr) minmax(0,.65fr);
+        gap: 10px;
+        padding: 16px 17px;
+        background: #FBFAF8;
+        border-top: 1px solid var(--line,#E0DFDA);
+    }
+
+    .ae-btn {
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 9px 12px;
+        border-radius: 8px;
+        border: 1px solid #D1C8BC;
+        background: #fff;
+        color: #49433B;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 650;
+        text-align: center;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+        .ae-btn:hover {
+            background: #F3EEE6;
+            color: #49433B;
+        }
+
+        .ae-btn svg {
+            width: 17px;
+            height: 17px;
+            flex: none;
+        }
+
+        .ae-btn.save {
+            background: #95602D;
+            color: #fff;
+            border-color: #95602D;
+        }
+
+            .ae-btn.save:hover {
+                background: #805021;
+            }
+
+        .ae-btn:focus-visible {
+            outline: 2px solid #A66A2C;
+            outline-offset: 3px;
+        }
+
+    .ae-validation {
+        color: #B64A44;
+        font-size: 12px;
+    }
+
+        .ae-validation:empty, .validation-summary-valid {
+            display: none;
+        }
+
+    @@media(max-width:1050px) {
+        .ae-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media(max-width:650px) {
+        .ae-icons {
+            grid-template-columns: repeat(3,minmax(0,1fr));
+        }
+
+        .ae-body {
+            padding: 13px;
+        }
+
+        .ae-page-icon {
+            display: none;
+        }
+    }
+
+    @@media(max-width:400px) {
+        .ae-icons {
+            grid-template-columns: repeat(2,minmax(0,1fr));
+        }
+
+        .ae-actions {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<section class="page-head">
+    <div class="ae-title">
+        <span class="ae-page-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 2 2 4-4m-6 8 2 2 4-4m-6 8 2 2 4-4M12 6h9M12 12h9M12 18h9" /></svg></span>
+        <h1>Olanağı Düzenle</h1>
+    </div>
+</section>
+
+<form asp-controller="Amenity" asp-action="UpdateAmenity" method="post" id="amenityEditor">
+    <input asp-for="AmenityId" type="hidden" />
+    <div asp-validation-summary="ModelOnly" class="ae-validation"></div>
+    <div class="ae-grid">
+        <section class="ae-panel">
+            <div class="ae-head">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M8 9h8M8 13h8M8 17h5" /></svg>
+                <h2>Olanak Bilgileri</h2>
+            </div>
+            <div class="ae-body">
+                <div class="ae-field">
+                    <label asp-for="AmenityName">Olanak Adı <span class="ae-required">*</span></label>
+                    <input asp-for="AmenityName" class="ae-input" placeholder="Örn. Ücretsiz Otopark" required autocomplete="off" />
+                    <span asp-validation-for="AmenityName" class="ae-validation"></span>
+                </div>
+
+                <fieldset class="ae-picker">
+                    <legend>İkon Seçimi <span class="ae-required">*</span></legend>
+                    <div class="ae-icons">
+                        @foreach (var entry in icons)
+                        {
+                            <label class="ae-choice" title="@iconLabels[entry.Key]">
+                                <input type="radio" name="iconChoice" value="@entry.Key" aria-label="@iconLabels[entry.Key]" data-path="@entry.Value.Path" data-tone="@entry.Value.Tone" checked="@(string.Equals(selectedKey, entry.Key, StringComparison.OrdinalIgnoreCase) ? "checked" : null)" />
+                                <span class="ae-choice-box">
+                                    <span class="ae-icon @entry.Value.Tone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="@entry.Value.Path" /></svg></span>
+                                    <span class="ae-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m5 12 4 4 10-10" /></svg></span>
+                                </span>
+                            </label>
+                        }
+                        @if (!hasCustomIcon && !string.IsNullOrWhiteSpace(selectedKey) && !icons.ContainsKey(selectedKey))
+                        {
+                            <label class="ae-choice" title="Mevcut ikon">
+                                <input type="radio" name="iconChoice" value="@selectedKey" aria-label="Mevcut ikon" data-path="@fallbackPath" data-tone="neutral" checked="checked" />
+                                <span class="ae-choice-box">
+                                    <span class="ae-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="@fallbackPath" /></svg></span>
+                                    <span class="ae-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m5 12 4 4 10-10" /></svg></span>
+                                </span>
+                            </label>
+                        }
+                    </div>
+                    <div class="ae-custom-icon">
+                        <label class="ae-label" for="aeCustomIcon">Özel ikon URL’si</label>
+                        <input type="url" id="aeCustomIcon" class="ae-input" placeholder="https://..." value="@(hasCustomIcon ? selectedKey : "")" autocomplete="off" />
+                        <small>Hazır ikon yerine kendi PNG veya SVG ikonunun doğrudan HTTPS adresini girebilirsin.</small>
+                    </div>
+                    <input asp-for="Icon" type="hidden" />
+                    <span asp-validation-for="Icon" class="ae-validation"></span>
+                </fieldset>
+            </div>
+        </section>
+
+        <div class="ae-stack">
+            <section class="ae-panel">
+                <div class="ae-head">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></svg>
+                    <h2>Durum</h2>
+                </div>
+                <div class="ae-body">
+                    <label class="ae-status-row" for="IsActive">
+                        <span><b id="aeStatusLabel">@(active ? "Aktif" : "Pasif")</b><small>Aktif olanaklar yeni konaklamalarda seçilebilir.</small></span>
+                        <input type="checkbox" asp-for="IsActive" class="ae-switch" />
+                    </label>
+                </div>
+            </section>
+
+            <section class="ae-panel">
+                <div class="ae-head">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.5" /></svg>
+                    <h2>Kart Önizlemesi</h2>
+                </div>
+                <div class="ae-body">
+                    <div class="ae-preview" aria-live="polite">
+                        <div class="ae-preview-main">
+                            <span class="ae-icon @selected.Item2" id="aePreviewIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="@selected.Item1" id="aePreviewPath" /></svg><img id="aePreviewImage" alt="" hidden referrerpolicy="no-referrer" /></span>
+                            <div class="ae-preview-info">
+                                <strong id="aePreviewName">@title</strong>
+                                <span class="ae-badge @(active ? "on" : "")" id="aePreviewStatus">@(active ? "Aktif" : "Pasif")</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="ae-actions">
+                    <a asp-controller="Amenity" asp-action="AmenityList" class="ae-btn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                        Vazgeç
+                    </a>
+                    <button type="submit" class="ae-btn save">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h14l2 2v14H4zM8 4v6h8V4M8 20v-6h8v6" /></svg>
+                        Değişiklikleri Kaydet
+                    </button>
+                </div>
+            </section>
+        </div>
+    </div>
+</form>
+
+<script>
+    (function () {
+        var form = document.getElementById("amenityEditor");
+        if (!form) return;
+        var nameInput = form.querySelector('input[name="AmenityName"]');
+        var activeInput = form.querySelector('input[type="checkbox"][name="IsActive"]');
+        var previewName = document.getElementById("aePreviewName");
+        var previewIcon = document.getElementById("aePreviewIcon");
+        var previewPath = document.getElementById("aePreviewPath");
+        var previewStatus = document.getElementById("aePreviewStatus");
+        var statusLabel = document.getElementById("aeStatusLabel");
+        var custom = document.getElementById("aeCustomIcon");
+        var iconValue = form.querySelector('input[name="Icon"]');
+        var previewImage = document.getElementById("aePreviewImage");
+        var previewSvg = previewPath.closest("svg");
+        var choices = Array.from(form.querySelectorAll('input[name="iconChoice"]'));
+
+        function validIconUrl(value) {
+            try { var url = new URL(value); return url.protocol === "https:" && !!url.hostname; }
+            catch (_) { return false; }
+        }
+
+        previewImage.addEventListener("load", function () {
+            if (custom.value.trim() === iconValue.value && validIconUrl(iconValue.value)) {
+                previewImage.hidden = false;
+                previewSvg.setAttribute("hidden", "");
+            }
+        });
+        previewImage.addEventListener("error", function () {
+            previewImage.hidden = true;
+            previewSvg.removeAttribute("hidden");
+        });
+
+        function updateIcon() {
+            var checked = form.querySelector('input[name="iconChoice"]:checked');
+            var url = custom.value.trim();
+            var valid = validIconUrl(url);
+            choices.forEach(function (choice) { choice.required = !url; });
+            custom.setCustomValidity(url && !valid ? "Geçerli bir HTTPS ikon adresi girin." : "");
+
+            if (url && valid) {
+                iconValue.value = url;
+                previewIcon.className = "ae-icon amber";
+                if (previewImage.getAttribute("src") !== url) {
+                    previewImage.hidden = true;
+                    previewSvg.removeAttribute("hidden");
+                    previewImage.setAttribute("src", url);
+                }
+            } else {
+                iconValue.value = !url && checked ? checked.value : "";
+                previewImage.hidden = true;
+                previewImage.removeAttribute("src");
+                previewSvg.removeAttribute("hidden");
+                if (checked && !url) {
+                    previewIcon.className = "ae-icon " + checked.dataset.tone;
+                    previewPath.setAttribute("d", checked.dataset.path);
+                } else {
+                    previewIcon.className = "ae-icon";
+                    previewPath.setAttribute("d", "M12 3l2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z");
+                }
+            }
+        }
+
+        choices.forEach(function (choice) {
+            choice.addEventListener("change", function () {
+                if (choice.checked) custom.value = "";
+                updateIcon();
+            });
+        });
+        custom.addEventListener("input", function () {
+            if (custom.value.trim()) choices.forEach(function (choice) { choice.checked = false; });
+            updateIcon();
+        });
+
+        function updatePreview() {
+            previewName.textContent = nameInput.value.trim() || "Olanak adı";
+            updateIcon();
+            var active = activeInput.checked;
+            var status = active ? "Aktif" : "Pasif";
+            statusLabel.textContent = status;
+            previewStatus.textContent = status;
+            previewStatus.classList.toggle("on", active);
+        }
+
+        form.addEventListener("submit", function (e) {
+            updateIcon();
+            if (!iconValue.value) {
+                e.preventDefault();
+                if (custom.value.trim()) custom.reportValidity();
+                else if (choices.length) choices[0].reportValidity();
+            }
+        });
+        form.addEventListener("input", updatePreview);
+        form.addEventListener("change", updatePreview);
+        updatePreview();
+    })();
+</script>

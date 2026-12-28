@@ -76,7 +76,7 @@
             <span class="sb-label">Konaklama Yönetimi</span>
             <ul class="sb-list">
                 <li>
-                    <a href="#" class="sb-link" data-soon title="Konaklamalar">
+                    <a asp-controller="House" asp-action="HouseList" class="sb-link" aria-current="@(currentController == "House" ? "page" : null)" title="Konaklamalar">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M3.5 11L12 4l8.5 7M5.5 9.5V20h13V9.5M10 20v-5h4v5" />
                         </svg>
@@ -85,12 +85,7 @@
                 </li>
 
                 <li>
-                    <a asp-controller="Category"
-                       asp-action="CategoryList"
-                       class="sb-link"
-                       aria-current="@(currentController == "Category" ? "page" : null)"
-                       title="Kategoriler">
-
+                    <a asp-controller="Category" asp-action="CategoryList" class="sb-link" aria-current="@(currentController == "Category" ? "page" : null)" title="Kategoriler">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
                             <rect x="3" y="3" width="7" height="7" rx="1.5" />
                             <rect x="14" y="3" width="7" height="7" rx="1.5" />
@@ -102,17 +97,20 @@
                 </li>
 
                 <li>
-                    <a asp-controller="City"
-                       asp-action="CityList"
-                       class="sb-link"
-                       aria-current="@(currentController == "City" ? "page" : null)"
-                       title="Şehirler">
-
+                    <a asp-controller="City" asp-action="CityList" class="sb-link" aria-current="@(currentController == "City" ? "page" : null)" title="Şehirler">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M12 21s-6.5-5.8-6.5-11A6.5 6.5 0 0112 3.5 6.5 6.5 0 0118.5 10c0 5.2-6.5 11-6.5 11z" />
                             <circle cx="12" cy="10" r="2.3" />
                         </svg>
                         <span>Şehirler</span>
+                    </a>
+                </li>
+                <li>
+                    <a asp-controller="Amenity" asp-action="AmenityList" class="sb-link" aria-current="@(currentController == "Amenity" ? "page" : null)" title="Konaklama Olanakları">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 6l2 2 4-4M3 12l2 2 4-4M3 18l2 2 4-4M12 6h9M12 12h9M12 18h9" />
+                        </svg>
+                        <span>Konaklama Olanakları</span>
                     </a>
                 </li>
             </ul>

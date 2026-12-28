@@ -20,7 +20,7 @@ namespace MyAcademy_AirbnbProject.Entities
 
         public string Address { get; set; }
 
-        public string District { get; set; }
+        public string DistrictId { get; set; }
 
         public decimal PricePerNight { get; set; }
 
@@ -38,7 +38,7 @@ namespace MyAcademy_AirbnbProject.Entities
 
         public List<string> Images { get; set; } = new();
 
-        public List<string> Amenities { get; set; } = new();
+        public List<string> AmenityIds { get; set; } = new();
 
         public bool IsActive { get; set; } = true;
 
