@@ -17,6 +17,6 @@
         public string ReservationCollectionName { get; set; }
 
         public string ReviewCollectionName { get; set; }
-
+        public string DistrictCollectionName { get; set; }
     }
 }
