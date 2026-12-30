@@ -8,5 +8,8 @@
         public string ImageUrl { get; set; }
         public bool IsActive { get; set; } 
         public bool IsFeatured { get; set; }
+        public int HouseCount { get; set; }
+        public decimal AveragePrice { get; set; }
+        public decimal TotalRevenue { get; set; }
     }
 }

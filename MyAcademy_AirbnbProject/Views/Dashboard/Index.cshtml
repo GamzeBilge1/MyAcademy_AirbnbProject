@@ -1,0 +1,782 @@
+﻿@using System.Globalization
+@using System.Text.Json
+@using MyAcademy_AirbnbProject.Dtos.DashboardDtos
+@using MyAcademy_AirbnbProject.Dtos.AppUserDtos
+@model ResultDashboardDto
+@{
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+    ViewData["Title"] = "Dashboard";
+    ViewData["Breadcrumb"] = ViewData["Title"];
+
+    var dashboard = Model ?? new ResultDashboardDto();
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
+    var monthLabels = dashboard.MonthLabels ?? new List<string>();
+    var monthlyRevenues = dashboard.MonthlyRevenues ?? new List<decimal>();
+    var upcoming = dashboard.UpcomingReservations;
+    var customerDetails = ViewBag.AppUserDetails as IEnumerable<ResultAppUserDto> ?? Enumerable.Empty<ResultAppUserDto>();
+    var customerPhotos = customerDetails.Where(x => !string.IsNullOrWhiteSpace(x.AppUserId)).GroupBy(x => x.AppUserId).ToDictionary(x => x.Key, x => x.First().ProfileImageUrl);
+    var statuses = new[]
+    {
+        (Label: "Beklemede", Count: dashboard.PendingReservationCount, Color: "#C99B5D"),
+        (Label: "Onaylandı", Count: dashboard.ConfirmedReservationCount, Color: "#85A078"),
+        (Label: "Tamamlandı", Count: dashboard.CompletedReservationCount, Color: "#7495B0"),
+        (Label: "İptal", Count: dashboard.CancelledReservationCount, Color: "#BA7869")
+    };
+    var statusTotal = statuses.Sum(x => x.Count);
+    var chartData = JsonSerializer.Serialize(new
+    {
+        labels = monthLabels,
+        revenues = monthlyRevenues,
+        statusLabels = statuses.Select(x => x.Label).ToArray(),
+        statusCounts = statuses.Select(x => x.Count).ToArray(),
+        statusColors = statuses.Select(x => x.Color).ToArray()
+    });
+}
+<style>
+    .db-page {
+        --db-accent: #95602D;
+        --db-text: var(--text,#16202A);
+        --db-muted: var(--muted,#69727C);
+        --db-line: var(--line,#e6e3de);
+        color: var(--db-text);
+    }
+
+        .db-page * {
+            box-sizing: border-box;
+        }
+
+        .db-page [hidden] {
+            display: none !important;
+        }
+
+        .db-page .page-head {
+            margin-bottom: 22px;
+        }
+
+    .db-kpis {
+        display: grid;
+        grid-template-columns: repeat(4,minmax(0,1fr));
+        gap: 15px;
+        margin-bottom: 16px;
+    }
+
+    .db-kpi {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        min-width: 0;
+        background: #fff;
+        border: 1px solid var(--db-line);
+        border-radius: 13px;
+        padding: 19px 16px;
+        box-shadow: 0 2px 10px #16202A04;
+    }
+
+    .db-kpi-icon {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 43px;
+        height: 43px;
+        background: #F6EDE1;
+        color: var(--db-accent);
+        border-radius: 11px;
+    }
+
+        .db-kpi-icon svg {
+            width: 23px;
+            height: 23px;
+        }
+
+        .db-kpi-icon.green {
+            background: #E8F1E9;
+            color: #4E7950;
+        }
+
+        .db-kpi-icon.blue {
+            background: #E8EEF4;
+            color: #567897;
+        }
+
+    .db-kpi-label {
+        font-weight: 500;
+        font-size: 13px;
+        color: var(--db-muted);
+        display: block;
+        line-height: 1.35;
+    }
+
+    .db-kpi-value {
+        display: block;
+        font-size: clamp(19px,1.85vw,29px);
+        font-weight: 750;
+        line-height: 1.24;
+        margin-top: 5px;
+        letter-spacing: -.5px;
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+    }
+
+        .db-kpi-value small {
+            font-size: .54em;
+            font-weight: 650;
+            letter-spacing: 0;
+        }
+
+    .db-secondary {
+        display: grid;
+        grid-template-columns: repeat(4,minmax(0,1fr));
+        background: #fff;
+        border: 1px solid var(--db-line);
+        border-radius: 13px;
+        padding: 17px 0;
+        box-shadow: 0 2px 10px #16202A04;
+        margin-bottom: 19px;
+    }
+
+    .db-secondary-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+        padding: 2px 19px;
+        border-right: 1px solid var(--db-line);
+    }
+
+        .db-secondary-item:last-child {
+            border-right: 0;
+        }
+
+        .db-secondary-item > svg {
+            color: var(--db-accent);
+            width: 24px;
+            height: 24px;
+            flex: none;
+        }
+
+        .db-secondary-item .db-kpi-value {
+            font-size: clamp(19px,1.65vw,25px);
+        }
+
+    .db-charts {
+        display: grid;
+        grid-template-columns: minmax(0,1.65fr) minmax(0,1fr);
+        gap: 16px;
+        align-items: stretch;
+        margin-bottom: 19px;
+    }
+
+    .db-panel {
+        background: #fff;
+        border: 1px solid var(--db-line);
+        border-radius: 13px;
+        min-width: 0;
+        box-shadow: 0 2px 10px #16202A04;
+    }
+
+    .db-panel-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 18px 20px 10px;
+    }
+
+        .db-panel-head h2 {
+            font-size: 17px;
+            font-weight: 700;
+            line-height: 1.35;
+            margin: 0;
+        }
+
+        .db-panel-head p {
+            font-size: 12px;
+            color: var(--db-muted);
+            margin: 4px 0 0;
+            line-height: 1.4;
+        }
+
+    .db-period {
+        flex: none;
+        font-size: 12px;
+        color: var(--db-muted);
+        border: 1px solid var(--db-line);
+        border-radius: 7px;
+        padding: 6px 9px;
+        white-space: nowrap;
+    }
+
+    .db-revenue-wrap {
+        padding: 5px 19px 19px;
+    }
+
+    .db-chart-box {
+        position: relative;
+        height: 244px;
+        min-width: 0;
+    }
+
+        .db-chart-box canvas {
+            max-width: 100%;
+        }
+
+    .db-donut-layout {
+        display: grid;
+        grid-template-columns: minmax(0,1fr) minmax(108px,.9fr);
+        align-items: center;
+        justify-items: center;
+        gap: 12px;
+        min-height: 252px;
+        padding: 6px 18px 18px;
+    }
+
+    .db-donut {
+        position: relative;
+        width: 100%;
+        max-width: 210px;
+        aspect-ratio: 1;
+        min-width: 0;
+    }
+
+        .db-donut canvas {
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+    .db-donut-center {
+        display: grid;
+        align-content: center;
+        justify-items: center;
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+    }
+
+        .db-donut-center strong {
+            font-size: clamp(24px,2.6vw,34px);
+            font-weight: 750;
+            line-height: 1.1;
+        }
+
+        .db-donut-center span {
+            color: var(--db-muted);
+            font-size: 12px;
+            margin-top: 3px;
+        }
+
+    .db-legend {
+        display: grid;
+        gap: 14px;
+        width: 100%;
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+        .db-legend li {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            min-width: 0;
+        }
+
+        .db-legend i {
+            width: 10px;
+            height: 10px;
+            flex: none;
+            border-radius: 50%;
+        }
+
+        .db-legend span {
+            color: var(--db-muted);
+            flex: 1;
+        }
+
+        .db-legend b {
+            font-size: 15px;
+            font-variant-numeric: tabular-nums;
+        }
+
+    .db-chart-fallback {
+        display: grid;
+        gap: 8px;
+        color: var(--db-muted);
+        font-size: 13px;
+        margin: 8px 0 0;
+        list-style: none;
+        padding: 0;
+    }
+
+        .db-chart-fallback li {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            border-bottom: 1px solid var(--db-line);
+            padding: 6px 0;
+        }
+
+        .db-chart-fallback b {
+            color: var(--db-text);
+        }
+
+    .db-donut-empty {
+        display: grid;
+        place-items: center;
+        width: 100%;
+        aspect-ratio: 1;
+        border: 16px solid #F0EDE8;
+        border-radius: 50%;
+    }
+
+    .db-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        color: var(--db-accent);
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 650;
+        white-space: nowrap;
+    }
+
+        .db-link:hover {
+            text-decoration: underline;
+        }
+
+        .db-link svg {
+            width: 16px;
+            height: 16px;
+        }
+
+    .db-table-scroll {
+        overflow-x: auto;
+        padding: 0 20px 7px;
+    }
+
+    .db-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+        min-width: 650px;
+    }
+
+        .db-table th {
+            font-weight: 650;
+            font-size: 12px;
+            color: var(--db-muted);
+            padding: 11px 9px;
+            border-bottom: 1px solid var(--db-line);
+        }
+
+        .db-table td {
+            font-size: 13px;
+            padding: 13px 9px;
+            border-bottom: 1px solid var(--db-line);
+            color: var(--db-text);
+        }
+
+        .db-table tr:last-child td {
+            border-bottom: 0;
+        }
+
+    .db-person {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .db-avatar {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 37px;
+        height: 37px;
+        border-radius: 50%;
+        overflow: hidden;
+        flex: none;
+        color: #95602D;
+        background: #F5EBDD;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+        .db-avatar img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+    .db-person b {
+        font-weight: 650;
+        overflow-wrap: anywhere;
+    }
+
+    .db-property {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+    }
+
+        .db-property svg {
+            flex: none;
+            width: 16px;
+            height: 16px;
+            color: var(--db-accent);
+        }
+
+    .db-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 12px;
+        font-weight: 650;
+        padding: 5px 9px;
+        white-space: nowrap;
+        border-radius: 99px;
+        background: #F9EBD3;
+        color: #986022;
+    }
+
+        .db-badge::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .db-badge.confirmed {
+            background: #E6F0E5;
+            color: #48784D;
+        }
+
+    .db-empty {
+        padding: 32px 20px;
+        text-align: center;
+        color: var(--db-muted);
+        font-size: 14px;
+    }
+
+        .db-empty strong {
+            color: var(--db-text);
+            display: block;
+            margin-bottom: 5px;
+            font-size: 15px;
+        }
+
+    @@media(max-width:1250px) {
+        .db-kpis {
+            gap: 10px;
+        }
+
+        .db-kpi {
+            padding: 15px 12px;
+            gap: 9px;
+        }
+
+        .db-kpi-icon {
+            width: 36px;
+            height: 36px;
+        }
+
+            .db-kpi-icon svg {
+                width: 20px;
+                height: 20px;
+            }
+
+        .db-secondary-item {
+            padding: 2px 13px;
+        }
+    }
+
+    @@media(max-width:1080px) {
+        .db-kpis {
+            grid-template-columns: repeat(2,minmax(0,1fr));
+        }
+
+        .db-secondary {
+            grid-template-columns: repeat(2,minmax(0,1fr));
+            row-gap: 16px;
+        }
+
+        .db-secondary-item:nth-child(2) {
+            border-right: 0;
+        }
+
+        .db-charts {
+            grid-template-columns: 1fr;
+        }
+
+        .db-donut-layout {
+            grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+        }
+    }
+
+    @@media(max-width:560px) {
+        .db-kpis {
+            gap: 8px;
+        }
+
+        .db-kpi {
+            align-items: flex-start;
+            flex-direction: column;
+            gap: 8px;
+            padding: 13px;
+        }
+
+        .db-kpi-value {
+            font-size: 21px;
+        }
+
+        .db-secondary-item {
+            gap: 8px;
+        }
+
+            .db-secondary-item > svg {
+                width: 18px;
+                height: 18px;
+            }
+
+            .db-secondary-item .db-kpi-value {
+                font-size: 18px;
+            }
+
+        .db-panel-head {
+            padding: 15px 14px 10px;
+        }
+
+            .db-panel-head h2 {
+                font-size: 15px;
+            }
+
+        .db-revenue-wrap, .db-table-scroll {
+            padding-left: 13px;
+            padding-right: 13px;
+        }
+
+        .db-donut-layout {
+            gap: 10px;
+            padding: 8px 13px 16px;
+        }
+
+        .db-chart-box {
+            height: 205px;
+        }
+
+        .db-legend {
+            gap: 10px;
+        }
+
+            .db-legend li {
+                font-size: 12px;
+            }
+    }
+</style>
+
+<div class="db-page">
+    <section class="page-head">
+        <div>
+            <h1>Dashboard</h1>
+            <p>Konaklama performansını ve rezervasyonları takip edin.</p>
+        </div>
+    </section>
+
+    <section class="db-kpis" aria-label="Temel istatistikler">
+        <article class="db-kpi">
+            <span class="db-kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="3.5" /><path d="M4 5.5v6c0 2 3.6 3.5 8 3.5s8-1.5 8-3.5v-6M4 11.5v6c0 2 3.6 3.5 8 3.5s8-1.5 8-3.5v-6" /></svg></span>
+            <div><span class="db-kpi-label">Toplam Gelir</span><strong class="db-kpi-value">@dashboard.TotalRevenue.ToString("N2", tr) <small>CHF</small></strong></div>
+        </article>
+        <article class="db-kpi">
+            <span class="db-kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M7 3v4m10-4v4M3.5 10h17" /></svg></span>
+            <div><span class="db-kpi-label">Toplam Rezervasyon</span><strong class="db-kpi-value">@dashboard.TotalReservationCount.ToString("N0", tr)</strong></div>
+        </article>
+        <article class="db-kpi">
+            <span class="db-kpi-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3a9 9 0 1 0 10 10H11z" /><path d="M14 3.5V10h6.5A8 8 0 0 0 14 3.5z" /></svg></span>
+            <div><span class="db-kpi-label">Bu Ayın Doluluk Oranı</span><strong class="db-kpi-value">%@dashboard.OccupancyRate.ToString("0.#", tr)</strong></div>
+        </article>
+        <article class="db-kpi">
+            <span class="db-kpi-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6" /></svg></span>
+            <div><span class="db-kpi-label">Aktif Konaklama</span><strong class="db-kpi-value">@dashboard.ActiveHouseCount.ToString("N0", tr)</strong></div>
+        </article>
+    </section>
+
+    <section class="db-secondary" aria-label="Diğer istatistikler">
+        <article class="db-secondary-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3" /><path d="M3 20c.5-3.6 2.7-5.5 6-5.5s5.5 1.9 6 5.5M16 5a3 3 0 010 6M17 15c2.5.7 3.5 2.5 4 5" /></svg>
+            <div><span class="db-kpi-label">Toplam Müşteri</span><strong class="db-kpi-value">@dashboard.TotalCustomerCount.ToString("N0", tr)</strong></div>
+        </article>
+        <article class="db-secondary-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.2.9-4.4 4.3 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3.1 9.5l6.2-.9z" /></svg>
+            <div><span class="db-kpi-label">Ortalama Puan</span><strong class="db-kpi-value">@(dashboard.AverageRating > 0 ? dashboard.AverageRating.ToString("0.0", tr) : "—") <small>/ 5</small></strong></div>
+        </article>
+        <article class="db-secondary-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5M3 12h12m-5-5 5 5-5 5" /></svg>
+            <div><span class="db-kpi-label">Bugünkü Girişler</span><strong class="db-kpi-value">@dashboard.TodayCheckInCount.ToString("N0", tr)</strong></div>
+        </article>
+        <article class="db-secondary-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M9 12h12m-5-5 5 5-5 5" /></svg>
+            <div><span class="db-kpi-label">Bugünkü Çıkışlar</span><strong class="db-kpi-value">@dashboard.TodayCheckOutCount.ToString("N0", tr)</strong></div>
+        </article>
+    </section>
+
+    <section class="db-charts" aria-label="Rezervasyon ve gelir grafikleri">
+        <article class="db-panel">
+            <div class="db-panel-head">
+                <div><h2>Aylık Gelir</h2><p>Oluşturulma ayına göre ödenmiş rezervasyonlar</p></div>
+                <span class="db-period">Son 6 ay</span>
+            </div>
+            <div class="db-revenue-wrap">
+                <div class="db-chart-box" id="dbRevenueBox" hidden>
+                    <canvas id="dbRevenueChart" role="img" aria-label="Son altı ayın ödenmiş rezervasyon tutarları"></canvas>
+                </div>
+                <ul class="db-chart-fallback" id="dbRevenueFallback">
+                    @for (var i = 0; i < monthLabels.Count && i < monthlyRevenues.Count; i++)
+                    {
+                        <li><span>@monthLabels[i]</span><b>@monthlyRevenues[i].ToString("N2", tr) CHF</b></li>
+                    }
+                    @if (!monthLabels.Any())
+                    {
+                        <li>Henüz gelir verisi yok.</li>
+                    }
+                </ul>
+            </div>
+        </article>
+        <article class="db-panel">
+            <div class="db-panel-head"><div><h2>Rezervasyon Durumları</h2><p>Tüm rezervasyonlar</p></div></div>
+            <div class="db-donut-layout">
+                <div class="db-donut">
+                    <div class="db-donut-empty" id="dbDonutFallback"></div>
+                    <canvas id="dbStatusChart" role="img" aria-label="Rezervasyon durumlarının dağılımı" hidden></canvas>
+                    <div class="db-donut-center"><strong>@statusTotal.ToString("N0", tr)</strong><span>Rezervasyon</span></div>
+                </div>
+                <ul class="db-legend">
+                    @foreach (var status in statuses)
+                    {
+                        <li><i style="background:@status.Color"></i><span>@status.Label</span><b>@status.Count.ToString("N0", tr)</b></li>
+                    }
+                </ul>
+            </div>
+        </article>
+    </section>
+
+    <section class="db-panel">
+        <div class="db-panel-head">
+            <div><h2>Yaklaşan Rezervasyonlar</h2><p>Önümüzdeki 7 gün içindeki girişler</p></div>
+            <a asp-controller="Reservation" asp-action="ReservationList" class="db-link">Tümünü gör <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6" /></svg></a>
+        </div>
+        @if (upcoming == null || !upcoming.Any())
+        {
+            <div class="db-empty"><strong>Yaklaşan rezervasyon yok</strong>Önümüzdeki 7 gün için giriş kaydı bulunmuyor.</div>
+        }
+        else
+        {
+            <div class="db-table-scroll">
+                <table class="db-table">
+                    <thead><tr><th>Müşteri</th><th>Konaklama</th><th>Giriş tarihi</th><th>Durum</th><th>İşlem</th></tr></thead>
+                    <tbody>
+                        @foreach (var item in upcoming)
+                        {
+                            var name = ($"{item.FirstName} {item.LastName}").Trim();
+                            if (string.IsNullOrWhiteSpace(name)) { name = "Müşteri bulunamadı"; }
+                            var initials = string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => x[0])).ToUpper(tr);
+                            var photo = !string.IsNullOrWhiteSpace(item.AppUserId) && customerPhotos.TryGetValue(item.AppUserId, out var image) ? image : "";
+                            var confirmed = item.ReservationStatus == "Confirmed";
+                            <tr>
+                                <td>
+                                    <div class="db-person">
+                                        <span class="db-avatar">
+                                            @initials
+                                            @if (!string.IsNullOrWhiteSpace(photo))
+                                            {
+                                                <img src="@photo" alt="" loading="lazy" onerror="this.remove()" />
+                                            }
+                                        </span><b>@name</b>
+                                    </div>
+                                </td>
+                                <td><div class="db-property"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.7-6-11a6 6 0 1112 0c0 5.3-6 11-6 11z" /><circle cx="12" cy="10" r="2" /></svg><span>@(string.IsNullOrWhiteSpace(item.HouseTitle) ? "Konaklama bulunamadı" : item.HouseTitle)</span></div></td>
+                                <td>@item.CheckInDate.ToString("dd MMM yyyy", tr)</td>
+                                <td><span class="db-badge @(confirmed ? "confirmed" : "")">@(confirmed ? "Onaylandı" : "Beklemede")</span></td>
+                                <td><a class="db-link" asp-controller="Reservation" asp-action="UpdateReservation" asp-route-id="@item.ReservationId">Düzenle</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+    (function () {
+        var data = @Html.Raw(chartData);
+        if (typeof Chart === "undefined") return;
+        var format = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 });
+        var revenueBox = document.getElementById("dbRevenueBox");
+        var revenueFallback = document.getElementById("dbRevenueFallback");
+        if (data.labels.length && data.labels.length === data.revenues.length) {
+            revenueBox.hidden = false;
+            try {
+                new Chart(document.getElementById("dbRevenueChart"), {
+                    type: "bar",
+                    data: {
+                        labels: data.labels,
+                        datasets: [{
+                            label: "Gelir",
+                            data: data.revenues,
+                            backgroundColor: data.revenues.map(function (_, i) { return i === data.revenues.length - 1 ? "#95602D" : "#E4D4C0"; }),
+                            hoverBackgroundColor: "#B57C43",
+                            borderWidth: 0,
+                            borderRadius: 9,
+                            borderSkipped: "bottom",
+                            maxBarThickness: 65,
+                            categoryPercentage: 0.75,
+                            barPercentage: 0.75
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: "index", intersect: false },
+                        layout: { padding: { top: 6 } },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: { displayColors: false, backgroundColor: "#fff", titleColor: "#16202A", bodyColor: "#16202A", borderColor: "#E6E3DE", borderWidth: 1, padding: 12, callbacks: { label: function (c) { return format.format(c.parsed.y) + " CHF"; } } }
+                        },
+                        scales: {
+                            x: { grid: { display: false }, border: { display: false }, ticks: { color: "#69727C", font: { size: 12 } } },
+                            y: { beginAtZero: true, suggestedMax: Math.max.apply(null, data.revenues) === 0 ? 100 : undefined, border: { display: false, dash: [4, 4] }, grid: { color: "#EAE7E2" }, ticks: { maxTicksLimit: 5, color: "#69727C", font: { size: 11 }, callback: function (v) { return format.format(v) + " CHF"; } } }
+                        }
+                    }
+                });
+                revenueFallback.hidden = true;
+            } catch (_) { revenueBox.hidden = true; }
+        }
+
+        var donut = document.getElementById("dbStatusChart");
+        var donutFallback = document.getElementById("dbDonutFallback");
+        var total = data.statusCounts.reduce(function (a, b) { return a + b; }, 0);
+        if (total > 0) {
+            donut.hidden = false;
+            donutFallback.hidden = true;
+            try {
+                new Chart(donut, {
+                    type: "doughnut",
+                    data: { labels: data.statusLabels, datasets: [{ data: data.statusCounts, backgroundColor: data.statusColors, borderWidth: 0, borderRadius: 6, spacing: 3, hoverOffset: 5 }] },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: "69%",
+                        layout: { padding: 7 },
+                        plugins: { legend: { display: false }, tooltip: { backgroundColor: "#fff", titleColor: "#16202A", bodyColor: "#16202A", borderColor: "#E6E3DE", borderWidth: 1, padding: 11, callbacks: { label: function (c) { return c.label + ": " + c.parsed + " (" + format.format(100 * c.parsed / total) + "%)"; } } } }
+                    }
+                });
+            } catch (_) { donut.hidden = true; donutFallback.hidden = false; }
+        }
+    })();
+</script>

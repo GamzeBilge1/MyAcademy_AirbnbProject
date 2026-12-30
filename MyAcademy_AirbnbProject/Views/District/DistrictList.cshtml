@@ -1,4 +1,5 @@
-﻿@using MyAcademy_AirbnbProject.Dtos.District
+﻿@using System.Globalization
+@using MyAcademy_AirbnbProject.Dtos.District
 @model List<ResultDistrictDto>
 @{
     ViewData["Title"] = "Bölge Listesi";
@@ -10,11 +11,14 @@
     var featuredCount = districts.Count(x => x.IsFeatured && x.IsActive);
 
     var rowNo = 0;
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
 }
 
 <style>
 
-    .ct-table tr[hidden] { display: none !important; }
+    .ct-table tr[hidden] {
+        display: none !important;
+    }
 
     .ct-table {
         min-width: 780px
@@ -302,6 +306,232 @@
         .district-list-table th:last-child {
             text-align: right;
         }
+
+    .ct-btn.dt-detail-button {
+        cursor: pointer;
+        font-family: inherit;
+        color: #95602D;
+        border-color: #E6D6C0;
+    }
+
+        .ct-btn.dt-detail-button:hover {
+            background: #F8F0E3;
+            border-color: #C8A77F;
+        }
+
+    .dt-detail-modal {
+        width: min(680px,calc(100% - 28px));
+        max-height: calc(100% - 28px);
+        margin: auto;
+        padding: 0;
+        color: var(--text,#16202A);
+        background: #fff;
+        border: 1px solid var(--line,#E4E1DC);
+        border-radius: 16px;
+        box-shadow: 0 24px 90px #16202A36;
+        overflow: auto;
+    }
+
+        .dt-detail-modal::backdrop {
+            background: rgba(22,32,42,.48);
+            backdrop-filter: blur(2px);
+        }
+
+    body.dt-modal-open {
+        overflow: hidden;
+    }
+
+    .dt-modal-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--line,#E4E1DC);
+        background: #FBFAF8;
+    }
+
+        .dt-modal-head h2 {
+            font-size: 16px;
+            font-weight: 700;
+            margin: 0;
+        }
+
+    .dt-close {
+        flex: none;
+        width: 34px;
+        height: 34px;
+        display: grid;
+        place-items: center;
+        color: var(--muted,#69727C);
+        background: #fff;
+        border: 1px solid var(--line,#E4E1DC);
+        border-radius: 8px;
+        cursor: pointer;
+    }
+
+        .dt-close svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .dt-close:hover {
+            background: #F4EBDD;
+            color: #95602D;
+        }
+
+    .dt-modal-body {
+        padding: 20px;
+        display: grid;
+        gap: 16px;
+    }
+
+    .dt-modal-image {
+        position: relative;
+        min-height: 162px;
+        height: clamp(162px,34vh,245px);
+        background: #F4F0E9;
+        color: #A99074;
+        display: grid;
+        place-items: center;
+        border-radius: 11px;
+        overflow: hidden;
+    }
+
+        .dt-modal-image img {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            inset: 0;
+            object-fit: cover;
+        }
+
+        .dt-modal-image svg {
+            width: 40px;
+            height: 40px;
+        }
+
+        .dt-modal-image img[hidden] {
+            display: none !important;
+        }
+
+    .dt-modal-name {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 9px;
+    }
+
+        .dt-modal-name h3 {
+            font-size: 24px;
+            line-height: 1.3;
+            margin: 0 auto 0 0;
+            overflow-wrap: anywhere;
+        }
+
+    .dt-modal-desc {
+        color: #4B5563;
+        font-size: 14px;
+        line-height: 1.65;
+        margin: 0;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+    }
+
+    .dt-modal-stats {
+        display: grid;
+        grid-template-columns: repeat(3,minmax(0,1fr));
+        gap: 10px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line,#E4E1DC);
+    }
+
+    .dt-modal-stat {
+        min-width: 0;
+        padding: 14px 12px;
+        border: 1px solid #E7E1D8;
+        border-radius: 10px;
+        background: #FCFAF6;
+        display: grid;
+        gap: 7px;
+        align-content: start;
+    }
+
+        .dt-modal-stat svg {
+            width: 22px;
+            height: 22px;
+            color: #95602D;
+        }
+
+        .dt-modal-stat span {
+            font-size: 12px;
+            color: var(--muted,#69727C);
+            line-height: 1.4;
+        }
+
+        .dt-modal-stat strong {
+            font-size: 19px;
+            color: #16202A;
+            font-weight: 750;
+            font-variant-numeric: tabular-nums;
+            overflow-wrap: anywhere;
+        }
+
+    .dt-modal-note {
+        color: var(--muted,#69727C);
+        font-size: 12px;
+        line-height: 1.5;
+        margin: 0;
+    }
+
+    .dt-modal-foot {
+        display: flex;
+        justify-content: flex-end;
+        padding: 13px 20px;
+        background: #FBFAF8;
+        border-top: 1px solid var(--line,#E4E1DC);
+    }
+
+        .dt-modal-foot .ct-btn {
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+    @@media(max-width:760px) {
+        .ct-actions {
+            flex-wrap: wrap;
+        }
+
+        .dt-modal-body, .dt-modal-head, .dt-modal-foot {
+            padding: 14px;
+        }
+    }
+
+    @@media(max-width:520px) {
+        .dt-modal-stats {
+            grid-template-columns: 1fr;
+        }
+
+        .dt-modal-stat {
+            grid-template-columns: 24px minmax(0,1fr) auto;
+            align-items: center;
+            gap: 8px;
+        }
+
+            .dt-modal-stat strong {
+                font-size: 16px;
+                text-align: right;
+            }
+
+        .dt-modal-name h3 {
+            flex-basis: 100%;
+        }
+
+        .dt-modal-image {
+            height: 165px;
+            min-height: 0;
+        }
+    }
 </style>
 
 <section class="page-head">
@@ -407,6 +637,20 @@
                             </td>
                             <td class="c-act">
                                 <div class="ct-actions">
+                                    <button type="button" class="ct-btn dt-detail-button"
+                                            data-district-detail
+                                            data-name="@item.DistrictName"
+                                            data-description="@item.Description"
+                                            data-image="@item.ImageUrl"
+                                            data-active="@(item.IsActive ? "true" : "false")"
+                                            data-featured="@(item.IsFeatured ? "true" : "false")"
+                                            data-house-count="@item.HouseCount.ToString("N0", tr)"
+                                            data-average-price="@(item.HouseCount > 0 ? item.AveragePrice.ToString("N2", tr) + " CHF" : "—")"
+                                            data-revenue="@item.TotalRevenue.ToString("N2", tr) CHF"
+                                            aria-haspopup="dialog">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.8" /></svg>
+                                        Detay
+                                    </button>
                                     <a class="ct-btn" asp-controller="District" asp-action="UpdateDistrict" asp-route-id="@item.DistrictId">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5-10.5a2.8 2.8 0 00-4-4L4 16v4zM13.5 6.5l4 4" /></svg>
                                         Düzenle
@@ -429,6 +673,47 @@
 
     <div class="ct-foot">Toplam <b>@districts.Count</b> bölge</div>
 </section>
+
+
+<dialog id="districtDetailModal" class="dt-detail-modal" aria-labelledby="districtDetailTitle" aria-describedby="districtDetailDesc">
+    <div class="dt-modal-head">
+        <h2 id="districtDetailTitle">Bölge Detayı</h2>
+        <button type="button" class="dt-close" data-district-close aria-label="Kapat" autofocus>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+    </div>
+    <div class="dt-modal-body">
+        <div class="dt-modal-image">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2" /><circle cx="9" cy="10" r="1.8" /><path d="M20.5 15.5l-4.5-4.5-8 8.5" /></svg>
+            <img id="districtDetailImage" alt="" hidden />
+        </div>
+        <div class="dt-modal-name">
+            <h3 id="districtDetailName"></h3>
+            <span id="districtDetailActive" class="badge"></span>
+            <span id="districtDetailFeatured" class="badge"></span>
+        </div>
+        <p id="districtDetailDesc" class="dt-modal-desc"></p>
+        <div class="dt-modal-stats">
+            <article class="dt-modal-stat">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6" /></svg>
+                <span>Konaklama Sayısı</span>
+                <strong id="districtDetailHouseCount"></strong>
+            </article>
+            <article class="dt-modal-stat">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h8l8 8-8 8-8-8z" /><circle cx="8.5" cy="8.5" r="1" /></svg>
+                <span>Ort. Gecelik Fiyat</span>
+                <strong id="districtDetailAveragePrice"></strong>
+            </article>
+            <article class="dt-modal-stat">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="3.5" /><path d="M4 5.5v6c0 2 3.6 3.5 8 3.5s8-1.5 8-3.5v-6M4 11.5v6c0 2 3.6 3.5 8 3.5s8-1.5 8-3.5v-6" /></svg>
+                <span>Toplam Gelir</span>
+                <strong id="districtDetailRevenue"></strong>
+            </article>
+        </div>
+        
+    </div>
+    
+</dialog>
 
 <script>
 
@@ -454,6 +739,65 @@
                 if (show) visible++;
             });
             noMatch.hidden = visible !== 0;
+        });
+    })();
+
+    (function () {
+        var modal = document.getElementById("districtDetailModal");
+        var image = document.getElementById("districtDetailImage");
+        var active = document.getElementById("districtDetailActive");
+        var featured = document.getElementById("districtDetailFeatured");
+        var trigger = null;
+
+        function write(id, value) {
+            document.getElementById(id).textContent = value || "—";
+        }
+
+        image.addEventListener("error", function () { image.hidden = true; });
+
+        document.querySelectorAll("[data-district-detail]").forEach(function (button) {
+            button.addEventListener("click", function () {
+                trigger = button;
+                var data = button.dataset;
+                write("districtDetailName", data.name);
+                write("districtDetailDesc", data.description || "Bu bölge için açıklama eklenmemiş.");
+                write("districtDetailHouseCount", data.houseCount);
+                write("districtDetailAveragePrice", data.averagePrice);
+                write("districtDetailRevenue", data.revenue);
+
+                active.textContent = data.active === "true" ? "Aktif" : "Pasif";
+                active.className = data.active === "true" ? "badge b-ok" : "badge b-done";
+
+                var onDisplay = data.featured === "true" && data.active === "true";
+                featured.textContent = onDisplay ? "★ Vitrinde" : data.featured === "true" ? "Seçili · Pasif" : "Vitrinde değil";
+                featured.className = onDisplay ? "dt-featured" : "badge b-done";
+
+                image.hidden = true;
+                image.removeAttribute("src");
+                if (data.image) {
+                    image.hidden = false;
+                    image.alt = data.name || "";
+                    image.src = data.image;
+                }
+
+                modal.showModal();
+                document.body.classList.add("dt-modal-open");
+            });
+        });
+
+        modal.querySelectorAll("[data-district-close]").forEach(function (button) {
+            button.addEventListener("click", function () { modal.close(); });
+        });
+
+        modal.addEventListener("click", function (e) {
+            if (e.target !== modal) return;
+            var r = modal.getBoundingClientRect();
+            if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) modal.close();
+        });
+
+        modal.addEventListener("close", function () {
+            document.body.classList.remove("dt-modal-open");
+            if (trigger && trigger.isConnected) trigger.focus();
         });
     })();
 </script>

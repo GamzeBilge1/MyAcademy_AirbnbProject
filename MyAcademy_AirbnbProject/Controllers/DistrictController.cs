@@ -6,11 +6,13 @@ namespace MyAcademy_AirbnbProject.Controllers
 {
     public class DistrictController : Controller
     {
-        private readonly IDistrictService _DistrictService;
+        private readonly IDistrictService _districtService;
+        private readonly IHouseService _houseService;
+        private readonly IReservationService _reservationService;
 
         public DistrictController(IDistrictService DistrictService)
         {
-            _DistrictService = DistrictService;
+            _districtService = DistrictService;
         }
 
         public IActionResult CreateDistrict()
@@ -21,33 +23,33 @@ namespace MyAcademy_AirbnbProject.Controllers
         [HttpPost]
         public async Task<IActionResult> CreateDistrict(CreateDistrictDto createDistrictDto)
         {
-            await _DistrictService.CreateDistrictAsync(createDistrictDto);
+            await _districtService.CreateDistrictAsync(createDistrictDto);
             return RedirectToAction("DistrictList");
         }
 
         public async Task<IActionResult> DistrictList()
         {
-            var values = await _DistrictService.GetAllDistrictsAsync();
+            var values = await _districtService.GetDistrictsWithStatisticsAsync();
             return View(values);
         }
 
         public async Task<IActionResult> DeleteDistrict(string id)
         {
-            await _DistrictService.DeleteDistrictAsync(id);
+            await _districtService.DeleteDistrictAsync(id);
             return RedirectToAction("DistrictList");
         }
 
         [HttpGet]
         public async Task<IActionResult> UpdateDistrict(string id)
         {
-            var values = await _DistrictService.GetByIdDistrictAsync(id);
+            var values = await _districtService.GetByIdDistrictAsync(id);
             return View(values);
         }
 
         [HttpPost]
         public async Task<IActionResult> UpdateDistrict(UpdateDistrictDto updateDistrictDto)
         {
-            await _DistrictService.UpdateDistrictAsync(updateDistrictDto);
+            await _districtService.UpdateDistrictAsync(updateDistrictDto);
             return RedirectToAction("DistrictList");
         }
     }

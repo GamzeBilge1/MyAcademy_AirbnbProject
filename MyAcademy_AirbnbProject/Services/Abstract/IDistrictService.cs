@@ -9,5 +9,6 @@ namespace MyAcademy_AirbnbProject.Services.Abstract
         Task CreateDistrictAsync(CreateDistrictDto createDistrictDto);
         Task DeleteDistrictAsync(string id);
         Task UpdateDistrictAsync(UpdateDistrictDto updateDistrictDto);
+        Task<List<ResultDistrictDto>> GetDistrictsWithStatisticsAsync();
     }
 }

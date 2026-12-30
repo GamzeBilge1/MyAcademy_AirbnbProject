@@ -37,7 +37,7 @@ namespace MyAcademy_AirbnbProject.Mapping
             CreateMap<AppUser, GetByIdAppUserDto>().ReverseMap();
             CreateMap<AppUser, ResultAppUserDto>().ForMember(x => x.ReservationCount, opt => opt.Ignore()).ForMember(x => x.TotalSpent, opt => opt.Ignore()).ForMember(x => x.LastStayDate, opt => opt.Ignore()).ForMember(x => x.IsVip, opt => opt.Ignore()).ReverseMap();
 
-            CreateMap<District, ResultDistrictDto>().ReverseMap();
+            CreateMap<District, ResultDistrictDto>().ForMember(x => x.HouseCount, opt => opt.Ignore()).ForMember(x => x.AveragePrice, opt => opt.Ignore()).ForMember(x => x.TotalRevenue, opt => opt.Ignore()).ReverseMap();
             CreateMap<District, CreateDistrictDto>().ReverseMap();
             CreateMap<District, UpdateDistrictDto>().ReverseMap();
             CreateMap<District, GetByIdDistrictDto>().ReverseMap();

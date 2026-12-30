@@ -24,7 +24,7 @@
             <span class="sb-label">Genel</span>
             <ul class="sb-list">
                 <li>
-                    <a href="#" class="sb-link" data-soon title="Dashboard">
+                    <a asp-controller="Dashboard" asp-action="Index" class="sb-link" aria-current="@(currentController == "Dashboard" ? "page" : null)" title="Dashboard">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
                             <rect x="3.5" y="3.5" width="7" height="8" rx="1.5" />
                             <rect x="13.5" y="3.5" width="7" height="5" rx="1.5" />
@@ -95,6 +95,14 @@
                             <circle cx="12" cy="10" r="2.3" />
                         </svg>
                         <span>Şehirler</span>
+                    </a>
+                </li>
+                <li>
+                    <a asp-controller="District" asp-action="DistrictList" class="sb-link" aria-current="@(currentController == "District" ? "page" : null)" title="Bölgeler">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6zM9 3v15M15 6v15" />
+                        </svg>
+                        <span>Bölgeler</span>
                     </a>
                 </li>
                 <li>
