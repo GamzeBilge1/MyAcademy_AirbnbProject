@@ -1,0 +1,798 @@
+﻿@using MyAcademy_AirbnbProject.Dtos.ReviewDtos
+@using MyAcademy_AirbnbProject.Dtos.HouseDtos
+@using MyAcademy_AirbnbProject.Dtos.AppUserDtos
+@using Microsoft.AspNetCore.Mvc.Rendering
+@model GetByIdReviewDto
+@{
+    ViewData["Title"] = "Değerlendirmeyi Düzenle";
+    ViewData["Breadcrumb"] = ViewData["Title"];
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+
+    var rating = Model.Rating >= 1 && Model.Rating <= 5 ? Model.Rating : 5;
+    var isActive = Model.IsActive;
+    var houseOptions = ViewBag.Houses as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>();
+    var userOptions = ViewBag.AppUsers as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>();
+    var houseDetails = ViewBag.HouseDetails as IEnumerable<ResultHouseDto> ?? Enumerable.Empty<ResultHouseDto>();
+    var userDetails = ViewBag.AppUserDetails as IEnumerable<ResultAppUserDto> ?? Enumerable.Empty<ResultAppUserDto>();
+}
+
+<style>
+    .re-page {
+        --re-accent: #95602D;
+        --re-line: var(--line,#e4e1dc);
+        --re-text: var(--text,#16202a);
+        --re-muted: var(--muted,#69727c);
+        color: var(--re-text);
+    }
+
+        .re-page * {
+            box-sizing: border-box;
+        }
+
+        .re-page [hidden] {
+            display: none !important;
+        }
+
+    .re-layout {
+        display: grid;
+        grid-template-columns: minmax(0,1.35fr) minmax(300px,.86fr);
+        align-items: start;
+        gap: 20px;
+    }
+
+    .re-stack {
+        display: grid;
+        gap: 16px;
+        min-width: 0;
+    }
+
+    .re-panel {
+        background: #fff;
+        border: 1px solid var(--re-line);
+        border-radius: 12px;
+        overflow: hidden;
+        min-width: 0;
+        box-shadow: 0 3px 12px rgba(22,32,42,.035);
+    }
+
+    .re-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 54px;
+        padding: 14px 18px;
+        background: #FBFAF8;
+        border-bottom: 1px solid var(--re-line);
+    }
+
+        .re-head svg {
+            color: var(--re-accent);
+            width: 20px;
+            height: 20px;
+            flex: none;
+        }
+
+        .re-head h2 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+    .re-body {
+        display: grid;
+        gap: 17px;
+        padding: 20px;
+    }
+
+    .re-row {
+        display: grid;
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        gap: 14px;
+    }
+
+    .re-field {
+        display: grid;
+        gap: 7px;
+        min-width: 0;
+    }
+
+        .re-field > label, .re-label {
+            font-size: 13.5px;
+            font-weight: 650;
+        }
+
+    .re-required {
+        color: #A74441;
+    }
+
+    .re-input {
+        width: 100%;
+        min-width: 0;
+        height: 46px;
+        border: 1px solid var(--re-line);
+        border-radius: 8px;
+        padding: 0 12px;
+        color: var(--re-text);
+        background: #fff;
+        font: inherit;
+        font-size: 14px;
+    }
+
+    select.re-input {
+        cursor: pointer;
+    }
+
+    textarea.re-input {
+        height: 150px;
+        min-height: 115px;
+        resize: vertical;
+        padding: 12px;
+        line-height: 1.6;
+    }
+
+    .re-input:focus {
+        outline: none;
+        border-color: var(--re-accent);
+        box-shadow: 0 0 0 3px #95602D18;
+    }
+
+    .re-help {
+        color: var(--re-muted);
+        font-size: 12px;
+        margin: 0;
+        line-height: 1.5;
+    }
+
+    .re-error {
+        color: #A74441;
+        font-size: 12px;
+    }
+
+        .re-error:empty, .re-page .validation-summary-valid {
+            display: none;
+        }
+
+    .re-summary.validation-summary-errors {
+        background: #FBE6E4;
+        border: 1px solid #EBC6BE;
+        border-radius: 8px;
+        color: #A74441;
+        padding: 12px 16px;
+        margin-bottom: 16px;
+    }
+
+    .re-summary ul {
+        margin: 0;
+        padding-left: 20px;
+    }
+
+    .re-photo {
+        display: grid;
+        place-items: center;
+        position: relative;
+        flex: none;
+        width: 48px;
+        height: 48px;
+        border-radius: 9px;
+        overflow: hidden;
+        background: #F4EBDD;
+        color: var(--re-accent);
+    }
+
+        .re-photo.person {
+            border-radius: 50%;
+            background: #E7EEF4;
+            color: #426B89;
+        }
+
+        .re-photo svg {
+            width: 23px;
+            height: 23px;
+        }
+
+        .re-photo img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+    .re-selection {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        min-width: 0;
+        padding: 10px;
+        border: 1px solid var(--re-line);
+        background: #FCFBF9;
+        border-radius: 9px;
+    }
+
+        .re-selection b {
+            display: block;
+            overflow-wrap: anywhere;
+            font-size: 13px;
+            line-height: 1.35;
+        }
+
+    .re-rating-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 13px;
+        min-height: 52px;
+    }
+
+    .re-stars {
+        display: inline-flex;
+        flex-direction: row-reverse;
+        gap: 5px;
+    }
+
+        .re-stars input {
+            position: absolute;
+            opacity: 0;
+            width: 1px;
+            height: 1px;
+        }
+
+        .re-stars label {
+            color: #D8DADD;
+            cursor: pointer;
+            display: grid;
+            place-items: center;
+            width: 42px;
+            height: 44px;
+            border: 1px solid var(--re-line);
+            border-radius: 8px;
+            background: #fff;
+            transition: color .15s,background .15s;
+        }
+
+        .re-stars svg {
+            width: 26px;
+            height: 26px;
+        }
+
+        .re-stars input:checked ~ label, .re-stars label:hover, .re-stars label:hover ~ label {
+            color: #C68B31;
+            background: #FCF5E8;
+            border-color: #E8D4B0;
+        }
+
+        .re-stars input:focus-visible + label {
+            outline: 2px solid var(--re-accent);
+            outline-offset: 2px;
+        }
+
+    .re-rating-text {
+        color: var(--re-accent);
+        font-weight: 750;
+        font-size: 15px;
+    }
+
+    .re-count {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 10px;
+    }
+
+    .re-switch-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--re-line);
+    }
+
+        .re-switch-row b {
+            display: block;
+            font-size: 13.5px;
+        }
+
+    .re-switch {
+        position: relative;
+        flex: none;
+        width: 42px;
+        height: 24px;
+    }
+
+        .re-switch input {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            margin: 0;
+            cursor: pointer;
+            z-index: 1;
+        }
+
+        .re-switch span {
+            position: absolute;
+            inset: 0;
+            border-radius: 99px;
+            background: #D1D5DB;
+            transition: background .15s;
+        }
+
+            .re-switch span::after {
+                content: "";
+                position: absolute;
+                top: 3px;
+                left: 3px;
+                width: 18px;
+                height: 18px;
+                border-radius: 50%;
+                background: #fff;
+                box-shadow: 0 1px 2px #0002;
+                transition: transform .15s;
+            }
+
+        .re-switch input:checked + span {
+            background: #398B5F;
+        }
+
+            .re-switch input:checked + span::after {
+                transform: translateX(18px);
+            }
+
+        .re-switch input:focus-visible + span {
+            outline: 2px solid var(--re-accent);
+            outline-offset: 2px;
+        }
+
+    .re-preview {
+        padding: 16px;
+        border: 1px solid var(--re-line);
+        border-radius: 10px;
+        display: grid;
+        gap: 14px;
+    }
+
+    .re-preview-person {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        min-width: 0;
+    }
+
+        .re-preview-person b {
+            display: block;
+            overflow-wrap: anywhere;
+            font-size: 15px;
+            line-height: 1.4;
+        }
+
+        .re-preview-person small {
+            color: var(--re-muted);
+            font-size: 12px;
+            display: block;
+            margin-top: 3px;
+            overflow-wrap: anywhere;
+        }
+
+    .re-preview-stars {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+
+        .re-preview-stars svg {
+            width: 19px;
+            height: 19px;
+            color: #D8DADD;
+        }
+
+            .re-preview-stars svg.on {
+                color: #C68B31;
+            }
+
+        .re-preview-stars b {
+            margin-left: 5px;
+            font-size: 14px;
+        }
+
+    .re-preview-comment {
+        margin: 0;
+        font-size: 14px;
+        line-height: 1.6;
+        color: #36414a;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+        max-height: 220px;
+        overflow: auto;
+    }
+
+        .re-preview-comment.empty {
+            color: var(--re-muted);
+        }
+
+    .re-preview-bottom {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+        border-top: 1px solid var(--re-line);
+        padding-top: 12px;
+    }
+
+    .re-badge {
+        display: inline-flex;
+        gap: 5px;
+        align-items: center;
+        padding: 5px 9px;
+        border-radius: 99px;
+        background: #F9EACD;
+        color: #95601D;
+        font-weight: 650;
+        font-size: 12px;
+    }
+
+        .re-badge::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .re-badge.approved {
+            background: #E5F2E9;
+            color: #287246;
+        }
+
+        .re-badge.hidden-review {
+            background: #EEF0F2;
+            color: #68717D;
+        }
+
+    .re-actions {
+        display: grid;
+        grid-template-columns: minmax(100px,.7fr) minmax(0,1.3fr);
+        gap: 10px;
+        padding: 16px 18px;
+        border-top: 1px solid var(--re-line);
+        background: #FBFAF8;
+    }
+
+    .re-btn {
+        min-height: 46px;
+        border: 1px solid #D9D5CE;
+        border-radius: 8px;
+        color: #51483E;
+        background: #fff;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        padding: 10px;
+        text-align: center;
+        cursor: pointer;
+    }
+
+        .re-btn svg {
+            width: 17px;
+            height: 17px;
+            flex: none;
+        }
+
+        .re-btn:hover {
+            background: #F4EBDD;
+        }
+
+        .re-btn.save {
+            background: var(--re-accent);
+            border-color: var(--re-accent);
+            color: #fff;
+        }
+
+            .re-btn.save:hover {
+                background: #805322;
+                border-color: #805322;
+            }
+
+    .re-sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        clip: rect(0,0,0,0);
+        overflow: hidden;
+        white-space: nowrap;
+    }
+
+    @@media(max-width:1000px) {
+        .re-layout {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media(max-width:590px) {
+        .re-row {
+            grid-template-columns: 1fr;
+        }
+
+        .re-body, .re-head, .re-actions {
+            padding: 14px;
+        }
+
+        .re-stars {
+            gap: 3px;
+        }
+
+            .re-stars label {
+                width: 36px;
+                height: 40px;
+            }
+    }
+
+    @@media(max-width:350px) {
+        .re-actions {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<div class="re-page">
+    <section class="page-head">
+        <div>
+            <h1>Değerlendirmeyi Düzenle</h1>
+            <p>Mevcut misafir yorumunu, puanını ve yayın durumunu güncelleyin.</p>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-ghost" asp-controller="Review" asp-action="ReviewList">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6" /></svg>
+                Listeye Dön
+            </a>
+        </div>
+    </section>
+
+    <form asp-controller="Review" asp-action="UpdateReview" method="post" id="reviewForm">
+        <input asp-for="ReviewId" type="hidden" />
+        <div asp-validation-summary="ModelOnly" class="re-summary"></div>
+        <div class="re-layout">
+            <div class="re-stack">
+                <section class="re-panel">
+                    <div class="re-head">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.3" /><path d="M3 20c1-3.5 3-5 6-5s5 1.5 6 5M16 7l3-3 3 3M17 7v6h4V7" /></svg>
+                        <h2>Müşteri ve Konaklama</h2>
+                    </div>
+                    <div class="re-body re-row">
+                        <div class="re-field">
+                            <label asp-for="AppUserId">Müşteri <span class="re-required">*</span></label>
+                            <select asp-for="AppUserId" asp-items="userOptions" class="re-input" required>
+                                <option value="">Müşteri seçiniz</option>
+                            </select>
+                            <span asp-validation-for="AppUserId" class="re-error"></span>
+                            <div class="re-selection" id="userSelection" hidden>
+                                <span class="re-photo person">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.5" /><path d="M5 20c1-3.6 3.8-5.4 7-5.4s6 1.8 7 5.4" /></svg>
+                                    <img id="userPhoto" alt="" hidden />
+                                </span>
+                                <b id="userName"></b>
+                            </div>
+                        </div>
+                        <div class="re-field">
+                            <label asp-for="HouseId">Konaklama <span class="re-required">*</span></label>
+                            <select asp-for="HouseId" asp-items="houseOptions" class="re-input" required>
+                                <option value="">Konaklama seçiniz</option>
+                            </select>
+                            <span asp-validation-for="HouseId" class="re-error"></span>
+                            <div class="re-selection" id="houseSelection" hidden>
+                                <span class="re-photo">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6" /></svg>
+                                    <img id="housePhoto" alt="" hidden />
+                                </span>
+                                <b id="houseName"></b>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="re-panel">
+                    <div class="re-head">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 4h16v13H9l-5 4zM8 8h8M8 12h5" /></svg>
+                        <h2>Değerlendirme Bilgileri</h2>
+                    </div>
+                    <div class="re-body">
+                        <div class="re-field">
+                            <span class="re-label" id="ratingLabel">Misafir puanı <span class="re-required">*</span></span>
+                            <div class="re-rating-row">
+                                <div class="re-stars" role="radiogroup" aria-labelledby="ratingLabel">
+                                    @for (var i = 5; i >= 1; i--)
+                                    {
+                                        <input type="radio" id="rating@(i)" name="Rating" value="@i" checked="@(i == rating)" required />
+                                        <label for="rating@(i)" title="@i yıldız">
+                                            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" /></svg>
+                                            <span class="re-sr-only">@i yıldız</span>
+                                        </label>
+                                    }
+                                </div>
+                                <span class="re-rating-text" id="ratingText">@rating / 5</span>
+                            </div>
+                            <span asp-validation-for="Rating" class="re-error"></span>
+                        </div>
+                        <div class="re-field">
+                            <label asp-for="Comment">Misafir yorumu <span class="re-required">*</span></label>
+                            <textarea asp-for="Comment" class="re-input" maxlength="1000" required placeholder="Misafirin konaklama deneyimini yazın…"></textarea>
+                            <div class="re-count">
+                                <span asp-validation-for="Comment" class="re-error"></span>
+                                <span class="re-help"><span id="commentCount">@(Model.Comment?.Length ?? 0)</span>/1000</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <aside class="re-stack">
+                <section class="re-panel">
+                    <div class="re-head">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M8 12l3 3 5-6" /></svg>
+                        <h2>Yayın Durumu</h2>
+                    </div>
+                    <div class="re-body">
+                        <div class="re-field">
+                            <label asp-for="Status">Onay durumu</label>
+                            <select asp-for="Status" class="re-input">
+                                <option value="Pending">Onay bekliyor</option>
+                                <option value="Approved">Onaylandı</option>
+                            </select>
+                            <span asp-validation-for="Status" class="re-error"></span>
+                            <p class="re-help" id="statusHint">Onay bekleyen yorumlar ziyaretçilere gösterilmez.</p>
+                        </div>
+                        <div class="re-switch-row" id="visibilityRow">
+                            <div>
+                                <b id="activeText">@(isActive ? "Yayında" : "Gizli")</b>
+                                <p class="re-help">Ziyaretçi sayfasında göster.</p>
+                            </div>
+                            <label class="re-switch">
+                                <input type="checkbox" id="IsActive" name="IsActive" value="true" checked="@isActive" aria-label="Görünürlük" />
+                                <span></span>
+                            </label>
+                        </div>
+                        <input type="hidden" name="IsActive" value="false" />
+                    </div>
+                </section>
+
+                <section class="re-panel">
+                    <div class="re-head">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.8" /></svg>
+                        <h2>Yorum Önizlemesi</h2>
+                    </div>
+                    <div class="re-body">
+                        <div class="re-preview">
+                            <div class="re-preview-person">
+                                <span class="re-photo person">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.5" /><path d="M5 20c1-3.6 3.8-5.4 7-5.4s6 1.8 7 5.4" /></svg>
+                                    <img id="previewUserPhoto" alt="" hidden />
+                                </span>
+                                <div><b id="previewUser">Müşteri seçilmedi</b><small id="previewHouse">Konaklama seçilmedi</small></div>
+                            </div>
+                            <div class="re-preview-stars" id="previewStars" aria-label="5 üzerinden @rating">
+                                @for (var i = 1; i <= 5; i++)
+                                {
+                                    <svg class="@(i <= rating ? "on" : "")" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" /></svg>
+                                }
+                                <b id="previewRating">@rating,0</b>
+                            </div>
+                            <p class="re-preview-comment empty" id="previewComment">Misafir yorumu burada görünecek.</p>
+                            <div class="re-preview-bottom">
+                                <span class="re-badge" id="previewStatus">Onay bekliyor</span>
+                                <span class="re-help">@Model.CreatedDate.ToString("dd.MM.yyyy")</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="re-actions">
+                        <a class="re-btn" asp-controller="Review" asp-action="ReviewList">Vazgeç</a>
+                        <button type="submit" class="re-btn save">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h13l3 3v13H4zM8 4v6h8V4M8 20v-6h8v6" /></svg>
+                            Değişiklikleri Kaydet
+                        </button>
+                    </div>
+                </section>
+            </aside>
+        </div>
+    </form>
+
+    <div id="reviewHouseData" hidden>
+        @foreach (var house in houseDetails)
+        {
+            <span data-id="@house.HouseId" data-photo="@house.ImageUrl"></span>
+        }
+    </div>
+    <div id="reviewUserData" hidden>
+        @foreach (var user in userDetails)
+        {
+            <span data-id="@user.AppUserId" data-photo="@user.ProfileImageUrl"></span>
+        }
+    </div>
+</div>
+
+<script>
+    (function () {
+        function byId(id) { return document.getElementById(id); }
+        var form = byId("reviewForm");
+        var user = byId("AppUserId");
+        var house = byId("HouseId");
+        var status = byId("Status");
+        var active = byId("IsActive");
+        var comment = byId("Comment");
+
+        function selectedName(select, fallback) {
+            return select.value && select.selectedIndex >= 0 ? select.options[select.selectedIndex].textContent.trim() : fallback;
+        }
+
+        function findPhoto(dataId, id) {
+            var record = Array.from(byId(dataId).querySelectorAll("[data-id]")).find(function (x) { return x.dataset.id === id; });
+            return record ? record.dataset.photo : "";
+        }
+
+        function setPhoto(id, url) {
+            var img = byId(id);
+            if (!url) {
+                img.hidden = true;
+                img.removeAttribute("src");
+                return;
+            }
+            if (img.getAttribute("src") !== url) {
+                img.hidden = false;
+                img.setAttribute("src", url);
+            }
+        }
+
+        ["userPhoto", "housePhoto", "previewUserPhoto"].forEach(function (id) {
+            byId(id).addEventListener("error", function () { this.hidden = true; });
+        });
+
+        function render() {
+            var userName = selectedName(user, "Müşteri seçilmedi");
+            var houseName = selectedName(house, "Konaklama seçilmedi");
+            var userPhoto = findPhoto("reviewUserData", user.value);
+            var housePhoto = findPhoto("reviewHouseData", house.value);
+            byId("userSelection").hidden = !user.value;
+            byId("houseSelection").hidden = !house.value;
+            byId("userName").textContent = userName;
+            byId("houseName").textContent = houseName;
+            byId("previewUser").textContent = userName;
+            byId("previewHouse").textContent = houseName;
+            setPhoto("userPhoto", userPhoto);
+            setPhoto("housePhoto", housePhoto);
+            setPhoto("previewUserPhoto", userPhoto);
+
+            var selectedRating = form.querySelector('input[name="Rating"]:checked');
+            var rating = selectedRating ? Number(selectedRating.value) : 0;
+            byId("ratingText").textContent = rating + " / 5";
+            byId("previewRating").textContent = rating + ",0";
+            byId("previewStars").setAttribute("aria-label", "5 üzerinden " + rating);
+            byId("previewStars").querySelectorAll("svg").forEach(function (star, index) {
+                star.classList.toggle("on", index < rating);
+            });
+
+            byId("commentCount").textContent = comment.value.length;
+            var hasComment = comment.value.trim().length > 0;
+            byId("previewComment").textContent = hasComment ? comment.value : "Misafir yorumu burada görünecek.";
+            byId("previewComment").classList.toggle("empty", !hasComment);
+
+            var approved = status.value === "Approved";
+            byId("visibilityRow").hidden = !approved;
+            byId("activeText").textContent = active.checked ? "Yayında" : "Gizli";
+            var published = approved && active.checked;
+            byId("statusHint").textContent = !approved ? "Onay bekleyen yorumlar ziyaretçilere gösterilmez." : published ? "Değişiklik kaydedildiğinde değerlendirme yayında olur." : "Onaylanmış yorum ziyaretçilere gösterilmez.";
+            var badge = byId("previewStatus");
+            badge.textContent = !approved ? "Onay bekliyor" : published ? "Yayında" : "Gizli";
+            badge.classList.toggle("approved", published);
+            badge.classList.toggle("hidden-review", approved && !active.checked);
+        }
+
+        form.addEventListener("input", render);
+        form.addEventListener("change", render);
+        render();
+    })();
+</script>

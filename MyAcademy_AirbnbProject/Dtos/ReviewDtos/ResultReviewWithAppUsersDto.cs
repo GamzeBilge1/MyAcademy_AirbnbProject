@@ -12,5 +12,7 @@
         public string Status { get; set; }
         public string FirstName { get; set; }
         public string LastName { get; set; }
+        public string HouseTitle { get; set; }
+        public string ProfileImageUrl { get; set; }
     }
 }

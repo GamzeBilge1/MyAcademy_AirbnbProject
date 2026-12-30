@@ -30,7 +30,7 @@ namespace MyAcademy_AirbnbProject.Mapping
             CreateMap<Review, UpdateReviewDto>().ReverseMap();
             CreateMap<Review, ResultReviewDto>().ReverseMap();
             CreateMap<Review, GetByIdReviewDto>().ReverseMap();
-            CreateMap<Review, ResultReviewWithAppUsersDto>().ForMember(x => x.FirstName, opt => opt.Ignore()).ForMember(x => x.LastName, opt => opt.Ignore());
+            CreateMap<Review, ResultReviewWithAppUsersDto>().ForMember(x => x.FirstName, opt => opt.Ignore()).ForMember(x => x.LastName, opt => opt.Ignore()).ForMember(x => x.HouseTitle, opt => opt.Ignore()).ForMember(x => x.ProfileImageUrl, opt => opt.Ignore());
 
             CreateMap<AppUser, CreateAppUserDto>().ReverseMap();
             CreateMap<AppUser, UpdateAppUserDto>().ReverseMap();
