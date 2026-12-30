@@ -1,10 +1,12 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using MyAcademy_AirbnbProject.Dtos.ReviewDtos;
 using MyAcademy_AirbnbProject.Services.Abstract;
 
 namespace MyAcademy_AirbnbProject.Controllers
 {
+    [Authorize(Roles = "Admin")]
     public class ReviewController : Controller
     {
         private readonly IReviewService _reviewService;

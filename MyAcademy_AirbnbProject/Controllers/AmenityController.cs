@@ -1,10 +1,12 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using MyAcademy_AirbnbProject.Dtos.AmenityDtos;
 using MyAcademy_AirbnbProject.Services.Abstract;
 using MyAcademy_AirbnbProject.Services.Concrete;
 
 namespace MyAcademy_AirbnbProject.Controllers
 {
+    [Authorize(Roles = "Admin")]
     public class AmenityController : Controller
     {
         private readonly IAmenityService _AmenityService;

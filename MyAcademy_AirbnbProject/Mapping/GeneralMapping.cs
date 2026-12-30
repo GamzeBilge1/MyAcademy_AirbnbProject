@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using MyAcademy_AirbnbProject.Dtos.AdminDtos;
 using MyAcademy_AirbnbProject.Dtos.AmenityDtos;
 using MyAcademy_AirbnbProject.Dtos.AppUserDtos;
 using MyAcademy_AirbnbProject.Dtos.CategoryDtos;
@@ -57,6 +58,8 @@ namespace MyAcademy_AirbnbProject.Mapping
             CreateMap<Reservation, UpdateReservationDto>().ReverseMap();
             CreateMap<Reservation, GetByIdReservationDto>().ReverseMap();
             CreateMap<Reservation, ResultReservationDto>().ForMember(x => x.HouseTitle, opt => opt.Ignore()).ForMember(x => x.FirstName, opt => opt.Ignore()).ForMember(x => x.LastName, opt => opt.Ignore()).ForMember(x => x.NightCount, opt => opt.Ignore()).ReverseMap();
+
+            CreateMap<Admin, ResultAdminDto>();
         }
     }
 }

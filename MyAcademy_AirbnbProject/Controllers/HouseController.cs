@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using MyAcademy_AirbnbProject.Dtos.HouseDtos;
 using MyAcademy_AirbnbProject.Services.Abstract;
@@ -6,6 +7,7 @@ using MyAcademy_AirbnbProject.Services.Concrete;
 
 namespace MyAcademy_AirbnbProject.Controllers
 {
+    [Authorize(Roles = "Admin")]
     public class HouseController : Controller
     {
         private readonly IHouseService _HouseService;

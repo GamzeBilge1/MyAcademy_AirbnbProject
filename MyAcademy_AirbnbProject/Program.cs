@@ -1,3 +1,8 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
+using MyAcademy_AirbnbProject.Data;
+using MyAcademy_AirbnbProject.Entities;
 using MyAcademy_AirbnbProject.Services.Abstract;
 using MyAcademy_AirbnbProject.Services.Concrete;
 using MyAcademy_AirbnbProject.Settings;
@@ -20,11 +25,36 @@ builder.Services.AddScoped<IHouseService, HouseService>();
 builder.Services.AddScoped<IAmenityService, AmenityService>();
 builder.Services.AddScoped<IReservationService, ReservationService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<IAdminService, AdminService>();
+builder.Services.AddScoped<IPasswordHasher<Admin>, PasswordHasher<Admin>>();
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/Login/Index";
+        options.AccessDeniedPath = "/Login/AccessDenied";
+        options.ExpireTimeSpan = TimeSpan.FromHours(8);
+        options.SlidingExpiration = true;
+    });
+
+builder.Services.AddAuthorization();
+
 var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    using (var scope = app.Services.CreateScope())
+    {
+        var settings = scope.ServiceProvider.GetRequiredService<IOptions<MongoDbSettings>>().Value;
+
+        var passwordHasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<Admin>>();
+
+        await AdminSeeder.SeedAsync(app.Configuration, settings, passwordHasher);
+    }
+}
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
@@ -36,6 +66,8 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseRouting();
+
+app.UseAuthentication();
 
 app.UseAuthorization();
 

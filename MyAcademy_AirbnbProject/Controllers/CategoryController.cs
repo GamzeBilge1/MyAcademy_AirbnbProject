@@ -1,10 +1,12 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Build.Utilities;
 using MyAcademy_AirbnbProject.Dtos.CategoryDtos;
 using MyAcademy_AirbnbProject.Services.Abstract;
 
 namespace MyAcademy_AirbnbProject.Controllers
 {
+    [Authorize(Roles = "Admin")]
     public class CategoryController : Controller
     {
         private readonly ICategoryService _categoryService;

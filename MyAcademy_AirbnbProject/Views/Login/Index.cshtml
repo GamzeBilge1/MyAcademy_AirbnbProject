@@ -1,0 +1,386 @@
+﻿@model MyAcademy_AirbnbProject.Dtos.AdminDtos.LoginAdminDto
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stayholm Admin | Giriş Yap</title>
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        :root {
+            --ink: #172638;
+            --muted: #43505b;
+            --brand: #95602d;
+            --brand-dark: #78491f;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            min-height: 100svh;
+            display: grid;
+            place-items: center;
+            padding: 28px 18px;
+            color: var(--ink);
+            font-family: Inter, "Segoe UI", system-ui, sans-serif;
+            background: #e6e0d4;
+            isolation: isolate;
+        }
+
+        .login-background {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            background-image: linear-gradient(120deg, rgba(246, 240, 228, .13), rgba(238, 232, 217, .06)), url('@Url.Content("~/img/login-background.png")');
+            background-position: center;
+            background-size: cover;
+        }
+
+        .login-card {
+            width: min(100%, 480px);
+            padding: 38px 40px;
+            border-radius: 28px;
+            border: 1.5px solid rgba(255,255,255,.9);
+            background: rgba(247,244,235,.62);
+            -webkit-backdrop-filter: blur(25px) saturate(.88);
+            backdrop-filter: blur(25px) saturate(.88);
+            box-shadow: 0 18px 50px rgba(28,37,38,.15), inset 0 1px 0 rgba(255,255,255,.5);
+        }
+
+        .brand {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 30px;
+        }
+
+            .brand svg {
+                width: 54px;
+                height: 54px;
+                flex-shrink: 0;
+            }
+
+        .brand-text {
+            display: grid;
+            text-align: right;
+            line-height: 1.14;
+        }
+
+        .brand-name {
+            font-size: 29px;
+            font-weight: 800;
+            letter-spacing: -1.1px;
+            color: #16202a;
+        }
+
+        .brand-admin {
+            color: var(--brand);
+            font-size: 15px;
+            font-weight: 650;
+        }
+
+        .heading {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: clamp(28px, 4vw, 36px);
+            font-weight: 750;
+            letter-spacing: -1.1px;
+            line-height: 1.18;
+            margin: 0 0 8px;
+        }
+
+        .heading p {
+            font-size: 15px;
+            margin: 0;
+            color: var(--muted);
+        }
+
+        .form-field {
+            margin-bottom: 19px;
+        }
+
+        .field-label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: 650;
+        }
+
+        .input-wrap {
+            position: relative;
+        }
+
+        .field-icon {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            pointer-events: none;
+            width: 20px;
+            height: 20px;
+            color: #344453;
+        }
+
+        .field-input {
+            display: block;
+            width: 100%;
+            height: 51px;
+            padding: 0 45px;
+            border: 1px solid rgba(255,255,255,.95);
+            border-radius: 11px;
+            outline: none;
+            background: rgba(255,255,255,.48);
+            color: var(--ink);
+            font: inherit;
+            font-size: 15px;
+            transition: background .2s, border-color .2s, box-shadow .2s;
+        }
+
+            .field-input::placeholder {
+                color: #556170;
+                opacity: 1;
+            }
+
+            .field-input:focus {
+                border-color: var(--brand);
+                background: rgba(255,255,255,.78);
+                box-shadow: 0 0 0 3px rgba(149,96,45,.15);
+            }
+
+        .password-toggle {
+            position: absolute;
+            right: 6px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: grid;
+            place-items: center;
+            width: 39px;
+            height: 39px;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--ink);
+            cursor: pointer;
+        }
+
+            .password-toggle:hover {
+                background: rgba(255,255,255,.55);
+            }
+
+            .password-toggle svg {
+                width: 21px;
+                height: 21px;
+            }
+
+            .password-toggle:focus-visible, .login-button:focus-visible, .remember input:focus-visible {
+                outline: 2px solid var(--brand-dark);
+                outline-offset: 3px;
+            }
+
+        .remember {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            width: fit-content;
+            cursor: pointer;
+            margin: 2px 0 26px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+            .remember input {
+                accent-color: var(--brand);
+                width: 18px;
+                height: 18px;
+                margin: 0;
+                cursor: pointer;
+            }
+
+        .login-button {
+            width: 100%;
+            height: 54px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            justify-content: center;
+            border: 0;
+            border-radius: 11px;
+            background: var(--brand);
+            color: #fff;
+            font: inherit;
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            box-shadow: 0 6px 16px rgba(120,73,31,.12);
+            transition: background .2s, transform .2s;
+        }
+
+            .login-button:hover {
+                background: var(--brand-dark);
+            }
+
+            .login-button:active {
+                transform: translateY(1px);
+            }
+
+            .login-button svg {
+                width: 21px;
+                height: 21px;
+            }
+
+        .validation-summary-valid, .field-validation-valid {
+            display: none;
+        }
+
+        .validation-summary-errors {
+            border: 1px solid #c58b86;
+            background: rgba(255,239,235,.93);
+            color: #842d27;
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 18px;
+            font-size: 14px;
+        }
+
+            .validation-summary-errors ul {
+                margin: 0;
+                padding-left: 18px;
+            }
+
+        .field-validation-error {
+            display: block;
+            margin-top: 7px;
+            color: #842d27;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .input-validation-error {
+            border-color: #b65248;
+        }
+
+        @@media (max-width: 520px) {
+            body {
+                padding: 20px 16px;
+            }
+
+            .login-card {
+                padding: 29px 25px;
+                border-radius: 23px;
+                background: rgba(247,244,235,.78);
+            }
+
+            .brand {
+                margin-bottom: 24px;
+            }
+
+            .heading {
+                margin-bottom: 24px;
+            }
+
+            .login-background {
+                background-position: 58% center;
+            }
+        }
+
+        @@media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                transition: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-background" aria-hidden="true"></div>
+
+    <main class="login-card" aria-labelledby="login-title">
+        <div class="brand">
+            <svg viewBox="0 0 34 34" fill="none" aria-hidden="true">
+                <rect width="34" height="34" rx="8" fill="#F4F1EA" />
+                <path d="M9 18V12.5L13.5 8.5L18 12.5V18" stroke="#A66A2C" stroke-width="2" stroke-linejoin="round" />
+                <path d="M18 18V10.5L21.5 7.5L25 10.5V18" stroke="#16202A" stroke-width="2" stroke-linejoin="round" />
+                <path d="M7 22.5C9.5 21 11.5 21 14 22.5C16.5 24 18.5 24 21 22.5C23.5 21 25.5 21 27 22" stroke="#234A67" stroke-width="2" stroke-linecap="round" />
+                <path d="M7 27C9.5 25.5 11.5 25.5 14 27C16.5 28.5 18.5 28.5 21 27C23.5 25.5 25.5 25.5 27 26.5" stroke="#234A67" stroke-width="2" stroke-linecap="round" opacity=".55" />
+            </svg>
+            <div class="brand-text">
+                <span class="brand-name">Stayholm</span>
+                <span class="brand-admin">Admin</span>
+            </div>
+        </div>
+
+        <header class="heading">
+            <h1 id="login-title">Hoş geldiniz</h1>
+            <p>Yönetim panelinize giriş yapın.</p>
+        </header>
+
+        <form asp-controller="Login" asp-action="Index" asp-antiforgery="true" method="post">
+            <div asp-validation-summary="ModelOnly" role="alert"></div>
+
+            <div class="form-field">
+                <label asp-for="Email" class="field-label">E-posta</label>
+                <div class="input-wrap">
+                    <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="5" width="18" height="14" rx="2" />
+                        <path d="m4 7 8 6 8-6" />
+                    </svg>
+                    <input asp-for="Email" type="email" class="field-input" placeholder="E-posta adresiniz" autocomplete="username" required />
+                </div>
+                <span asp-validation-for="Email"></span>
+            </div>
+
+            <div class="form-field">
+                <label asp-for="Password" class="field-label">Şifre</label>
+                <div class="input-wrap">
+                    <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="5" y="11" width="14" height="10" rx="2" />
+                        <path d="M8 11V7a4 4 0 018 0v4M12 15v2" />
+                    </svg>
+                    <input asp-for="Password" type="password" class="field-input" placeholder="Şifreniz" autocomplete="current-password" required />
+                    <button type="button" class="password-toggle" id="passwordToggle" aria-label="Şifreyi göster" aria-pressed="false">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z" />
+                            <circle cx="12" cy="12" r="2.5" />
+                        </svg>
+                    </button>
+                </div>
+                <span asp-validation-for="Password"></span>
+            </div>
+
+            <label class="remember">
+                <input asp-for="RememberMe" type="checkbox" />
+                <span>Beni hatırla</span>
+            </label>
+
+            <button type="submit" class="login-button">
+                Giriş Yap
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 12h15m-6-6 6 6-6 6" />
+                </svg>
+            </button>
+        </form>
+    </main>
+
+    <script>
+        const password = document.getElementById('Password');
+        const toggle = document.getElementById('passwordToggle');
+
+        toggle.addEventListener('click', function () {
+            const show = password.type === 'password';
+            password.type = show ? 'text' : 'password';
+            toggle.setAttribute('aria-pressed', String(show));
+            toggle.setAttribute('aria-label', show ? 'Şifreyi gizle' : 'Şifreyi göster');
+        });
+    </script>
+</body>
+</html>
