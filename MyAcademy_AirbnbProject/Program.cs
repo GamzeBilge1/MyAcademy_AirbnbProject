@@ -18,6 +18,7 @@ builder.Services.AddScoped<IAppUserService, AppUserService>();
 builder.Services.AddScoped<IDistrictService, DistrictService>();
 builder.Services.AddScoped<IHouseService, HouseService>();
 builder.Services.AddScoped<IAmenityService, AmenityService>();
+builder.Services.AddScoped<IReservationService, ReservationService>();
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();

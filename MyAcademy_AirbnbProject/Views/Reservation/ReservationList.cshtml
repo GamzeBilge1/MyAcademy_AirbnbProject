@@ -1,0 +1,861 @@
+﻿@using System.Globalization
+@using MyAcademy_AirbnbProject.Dtos.ReservationDtos
+@using MyAcademy_AirbnbProject.Dtos.AppUserDtos
+@model List<ResultReservationDto>
+@{
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+    ViewData["Title"] = "Rezervasyon Listesi";
+    ViewData["Breadcrumb"] = ViewData["Title"];
+
+    var culture = CultureInfo.GetCultureInfo("tr-TR");
+    var reservations = (Model ?? new List<ResultReservationDto>()).OrderByDescending(x => x.CreatedDate).ToList();
+    var customerDetails = ViewBag.AppUserDetails as IEnumerable<ResultAppUserDto> ?? Enumerable.Empty<ResultAppUserDto>();
+    var customerPhotos = customerDetails.Where(x => !string.IsNullOrWhiteSpace(x.AppUserId)).GroupBy(x => x.AppUserId).ToDictionary(x => x.Key, x => x.First().ProfileImageUrl);
+    var pendingCount = reservations.Count(x => x.ReservationStatus == "Pending");
+    var confirmedCount = reservations.Count(x => x.ReservationStatus == "Confirmed");
+    var paidTotal = reservations.Where(x => x.PaymentStatus == "Paid" && x.ReservationStatus != "Cancelled").Sum(x => x.TotalPrice);
+}
+
+<style>
+    .rv-page {
+        color: var(--text,#16202A);
+        --rv-accent: #95602D;
+        --rv-line: var(--line,#E0DFDA);
+        --rv-muted: var(--muted,#69727C);
+    }
+
+        .rv-page * {
+            box-sizing: border-box;
+        }
+
+    .rv-title {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        min-width: 0;
+    }
+
+    .rv-title-icon {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 48px;
+        height: 48px;
+        border-radius: 11px;
+        background: #F1E7D7;
+        color: var(--rv-accent);
+    }
+
+        .rv-title-icon svg {
+            width: 24px;
+            height: 24px;
+        }
+
+    .rv-stats {
+        display: grid;
+        grid-template-columns: repeat(4,minmax(0,1fr));
+        gap: 14px;
+        margin: 0 0 20px;
+    }
+
+    .rv-stat {
+        background: #fff;
+        border: 1px solid var(--rv-line);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 18px 16px;
+        min-width: 0;
+    }
+
+    .rv-stat-icon {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        flex: none;
+        border-radius: 10px;
+        background: #F4EBDD;
+        color: var(--rv-accent);
+    }
+
+        .rv-stat-icon svg {
+            width: 23px;
+            height: 23px;
+        }
+
+        .rv-stat-icon.pending {
+            background: #FCF0D8;
+            color: #A36C20;
+        }
+
+        .rv-stat-icon.confirmed {
+            background: #E5F2E9;
+            color: #34774F;
+        }
+
+        .rv-stat-icon.paid {
+            background: #E4EDF7;
+            color: #356E9A;
+        }
+
+    .rv-stat-label {
+        display: block;
+        font-size: 12px;
+        font-weight: 550;
+        color: var(--rv-muted);
+    }
+
+    .rv-stat strong {
+        display: block;
+        font-size: 23px;
+        font-weight: 750;
+        margin-top: 4px;
+        line-height: 1.18;
+        overflow-wrap: anywhere;
+        font-variant-numeric: tabular-nums;
+    }
+
+        .rv-stat strong small {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--rv-muted);
+        }
+
+    .rv-panel {
+        background: #fff;
+        border: 1px solid var(--rv-line);
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(22,32,42,.025);
+    }
+
+    .rv-toolbar {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 16px;
+        border-bottom: 1px solid var(--rv-line);
+    }
+
+    .rv-search {
+        position: relative;
+        flex: 1;
+        min-width: 220px;
+    }
+
+        .rv-search svg {
+            position: absolute;
+            top: 50%;
+            left: 12px;
+            transform: translateY(-50%);
+            width: 18px;
+            height: 18px;
+            color: var(--rv-muted);
+            pointer-events: none;
+        }
+
+        .rv-search input, .rv-filter {
+            width: 100%;
+            height: 42px;
+            padding: 0 12px;
+            border: 1px solid var(--rv-line);
+            border-radius: 7px;
+            background: #fff;
+            color: inherit;
+            font: inherit;
+            font-size: 13.5px;
+        }
+
+        .rv-search input {
+            padding-left: 38px;
+        }
+
+    .rv-filter {
+        width: auto;
+        min-width: 145px;
+        max-width: 100%;
+    }
+
+        .rv-search input:focus, .rv-filter:focus {
+            outline: none;
+            border-color: var(--rv-accent);
+            box-shadow: 0 0 0 3px #95602D18;
+        }
+
+    .rv-clear {
+        background: transparent;
+        border: 0;
+        color: var(--rv-accent);
+        font: inherit;
+        font-size: 13px;
+        font-weight: 650;
+        cursor: pointer;
+        padding: 8px 4px;
+    }
+
+        .rv-clear:hover {
+            text-decoration: underline;
+        }
+
+    .rv-table-wrap {
+        overflow-x: auto;
+    }
+
+    .rv-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+        font-size: 13px;
+    }
+
+        .rv-table thead {
+            background: #F8F7F4;
+        }
+
+        .rv-table th {
+            font-weight: 650;
+            font-size: 12px;
+            color: #666C72;
+            padding: 14px 12px;
+            white-space: nowrap;
+            border-bottom: 1px solid var(--rv-line);
+        }
+
+        .rv-table td {
+            padding: 15px 12px;
+            border-bottom: 1px solid #EFEEEB;
+            vertical-align: middle;
+        }
+
+            .rv-table th:first-child, .rv-table td:first-child {
+                padding-left: 18px;
+            }
+
+            .rv-table th:last-child, .rv-table td:last-child {
+                padding-right: 18px;
+            }
+
+        .rv-table tr:last-child td {
+            border-bottom: 0;
+        }
+
+        .rv-table tbody tr:hover {
+            background: #FCFBF9;
+        }
+
+    .rv-person, .rv-house {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    .rv-avatar, .rv-house-icon {
+        width: 34px;
+        height: 34px;
+        flex: none;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: #F1E7D8;
+        color: #95602D;
+        font-weight: 700;
+        font-size: 12px;
+    }
+
+    .rv-avatar {
+        position: relative;
+        overflow: hidden;
+    }
+
+        .rv-avatar img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+    .rv-house-icon {
+        border-radius: 8px;
+        background: #F0EEE9;
+        color: #74685B;
+    }
+
+        .rv-house-icon svg {
+            width: 18px;
+            height: 18px;
+        }
+
+    .rv-name {
+        display: block;
+        font-weight: 650;
+        font-size: 13px;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+        min-width: 90px;
+        max-width: 190px;
+    }
+
+    .rv-sub {
+        display: block;
+        color: var(--rv-muted);
+        font-size: 11.5px;
+        margin-top: 4px;
+        line-height: 1.4;
+    }
+
+    .rv-date, .rv-amount, .rv-guest {
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .rv-date-line {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+        .rv-date-line svg, .rv-guest svg {
+            width: 15px;
+            height: 15px;
+            color: var(--rv-muted);
+            flex: none;
+        }
+
+    .rv-guest {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .rv-amount strong {
+        font-size: 14px;
+        font-weight: 750;
+    }
+
+    .rv-currency {
+        font-size: 10px;
+        font-weight: 600;
+        color: var(--rv-muted);
+        margin-left: 2px;
+    }
+
+    .rv-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 9px;
+        border-radius: 999px;
+        font-size: 11.5px;
+        font-weight: 650;
+        white-space: nowrap;
+        background: #EEF0F2;
+        color: #68717D;
+    }
+
+        .rv-badge::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            flex: none;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .rv-badge.pending, .rv-badge.unpaid {
+            background: #FCF0D8;
+            color: #986019;
+        }
+
+        .rv-badge.confirmed, .rv-badge.paid {
+            background: #E5F2E9;
+            color: #287246;
+        }
+
+        .rv-badge.completed {
+            background: #E5EDF8;
+            color: #376B9E;
+        }
+
+        .rv-badge.cancelled {
+            background: #FBE6E4;
+            color: #A74441;
+        }
+
+        .rv-badge.refunded {
+            background: #EEE8F8;
+            color: #7557A0;
+        }
+
+    .rv-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+        .rv-actions form {
+            display: flex;
+            margin: 0;
+        }
+
+    .rv-action {
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        display: grid;
+        place-items: center;
+        border: 1px solid #E3DED6;
+        border-radius: 7px;
+        background: #fff;
+        color: #51483E;
+        cursor: pointer;
+        text-decoration: none;
+    }
+
+        .rv-action svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .rv-action:hover {
+            background: #F4EBDD;
+            border-color: #D7C4AE;
+            color: #95602D;
+        }
+
+        .rv-action.danger {
+            color: #A74441;
+            border-color: #EBD9D6;
+        }
+
+            .rv-action.danger:hover {
+                background: #FBE6E4;
+                border-color: #E2BDB8;
+            }
+
+        .rv-action:focus-visible, .rv-clear:focus-visible, .rv-pager button:focus-visible {
+            outline: 2px solid var(--rv-accent);
+            outline-offset: 2px;
+        }
+
+    .rv-footer {
+        border-top: 1px solid var(--rv-line);
+        padding: 14px 18px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        color: var(--rv-muted);
+        font-size: 12.5px;
+    }
+
+    .rv-pager {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+        .rv-pager button {
+            height: 32px;
+            min-width: 32px;
+            padding: 0 8px;
+            border: 1px solid var(--rv-line);
+            border-radius: 7px;
+            background: #fff;
+            color: inherit;
+            cursor: pointer;
+            font: inherit;
+        }
+
+            .rv-pager button[aria-current="page"] {
+                background: var(--rv-accent);
+                color: #fff;
+                border-color: var(--rv-accent);
+                font-weight: 650;
+            }
+
+            .rv-pager button:disabled {
+                cursor: default;
+                opacity: .4;
+            }
+
+    .rv-empty {
+        padding: 54px 18px;
+        text-align: center;
+        color: var(--rv-muted);
+    }
+
+    .rv-empty-icon {
+        display: grid;
+        place-items: center;
+        width: 54px;
+        height: 54px;
+        margin: 0 auto 12px;
+        border-radius: 12px;
+        background: #F4EBDD;
+        color: var(--rv-accent);
+    }
+
+        .rv-empty-icon svg {
+            width: 25px;
+            height: 25px;
+        }
+
+    .rv-empty h2 {
+        font-size: 16px;
+        color: var(--text,#16202A);
+        margin: 0 0 6px;
+    }
+
+    .rv-empty p {
+        margin: 0 0 15px;
+        font-size: 13px;
+    }
+
+    .rv-empty a {
+        color: var(--rv-accent);
+        font-weight: 650;
+    }
+
+    .rv-page [hidden] {
+        display: none !important;
+    }
+
+    @@media(max-width:1200px) {
+        .rv-stats {
+            grid-template-columns: repeat(2,minmax(0,1fr));
+        }
+    }
+
+    @@media(max-width:760px) {
+        .rv-stats {
+            gap: 9px;
+        }
+
+        .rv-stat {
+            padding: 12px;
+            gap: 9px;
+        }
+
+        .rv-stat-icon {
+            width: 32px;
+            height: 32px;
+        }
+
+            .rv-stat-icon svg {
+                width: 18px;
+                height: 18px;
+            }
+
+        .rv-stat strong {
+            font-size: 18px;
+        }
+
+        .rv-toolbar {
+            padding: 12px;
+        }
+
+        .rv-search {
+            flex-basis: 100%;
+            min-width: 0;
+        }
+
+        .rv-filter {
+            flex: 1;
+            min-width: 120px;
+        }
+
+        .rv-table-wrap {
+            overflow: visible;
+        }
+
+        .rv-table, .rv-table tbody {
+            display: block;
+        }
+
+            .rv-table thead {
+                position: absolute;
+                clip-path: inset(50%);
+                width: 1px;
+                height: 1px;
+                overflow: hidden;
+            }
+
+            .rv-table tbody tr {
+                display: grid;
+                grid-template-columns: repeat(2,minmax(0,1fr));
+                gap: 13px 10px;
+                padding: 15px;
+                border-bottom: 1px solid var(--rv-line);
+            }
+
+                .rv-table tbody tr:last-child {
+                    border-bottom: 0;
+                }
+
+            .rv-table td, .rv-table td:first-child, .rv-table td:last-child {
+                display: block;
+                padding: 0;
+                border: 0;
+                min-width: 0;
+            }
+
+                .rv-table td::before {
+                    content: attr(data-label);
+                    display: block;
+                    margin-bottom: 5px;
+                    font-size: 11px;
+                    color: var(--rv-muted);
+                    font-weight: 650;
+                }
+
+                .rv-table td.rv-cell-actions {
+                    grid-column: 1/-1;
+                    border-top: 1px solid #EFEEEB;
+                    padding-top: 11px;
+                }
+
+                    .rv-table td.rv-cell-actions::before {
+                        display: none;
+                    }
+
+        .rv-actions {
+            justify-content: flex-end;
+        }
+
+        .rv-name {
+            min-width: 0;
+        }
+
+        .rv-avatar, .rv-house-icon {
+            width: 30px;
+            height: 30px;
+        }
+
+        .rv-title-icon {
+            display: none;
+        }
+    }
+
+    @@media(max-width:380px) {
+        .rv-stat-icon {
+            display: none;
+        }
+
+        .rv-stat strong {
+            font-size: 16px;
+        }
+
+        .rv-date {
+            white-space: normal;
+        }
+    }
+</style>
+
+<div class="rv-page" id="reservationPage">
+    <section class="page-head">
+        <div class="rv-title">
+            <span class="rv-title-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 3v4M17 3v4M3 10h18m-13 5 3 3 5-5" /></svg></span>
+            <h1>Rezervasyon Listesi</h1>
+        </div>
+        <div class="page-actions">
+            <a asp-controller="Reservation" asp-action="CreateReservation" class="btn btn-accent">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg> Yeni Rezervasyon
+            </a>
+        </div>
+    </section>
+
+    <section class="rv-stats" aria-label="Rezervasyon istatistikleri">
+        <div class="rv-stat">
+            <span class="rv-stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 3v4M17 3v4M3 10h18M8 14h2m4 0h2m-8 4h2" /></svg></span>
+            <div><span class="rv-stat-label">Toplam Rezervasyon</span><strong>@reservations.Count</strong></div>
+        </div>
+        <div class="rv-stat">
+            <span class="rv-stat-icon pending" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg></span>
+            <div><span class="rv-stat-label">Beklemede</span><strong>@pendingCount</strong></div>
+        </div>
+        <div class="rv-stat">
+            <span class="rv-stat-icon confirmed" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></svg></span>
+            <div><span class="rv-stat-label">Onaylandı</span><strong>@confirmedCount</strong></div>
+        </div>
+        <div class="rv-stat">
+            <span class="rv-stat-icon paid" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18M7 15h3m5 0h2" /></svg></span>
+            <div><span class="rv-stat-label" title="İptal edilmemiş, ödeme durumu Paid olan rezervasyonların toplam tutarı">Ödenen Rezervasyon Tutarı</span><strong>@paidTotal.ToString("N2", culture) <small>CHF</small></strong></div>
+        </div>
+    </section>
+
+    <section class="rv-panel" aria-label="Rezervasyonlar">
+        @if (reservations.Any())
+        {
+            <div class="rv-toolbar">
+                <label class="rv-search">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></svg>
+                    <input type="search" id="rvSearch" placeholder="Müşteri veya konaklama ara..." aria-label="Müşteri veya konaklama ara" autocomplete="off" />
+                </label>
+                <select class="rv-filter" id="rvStatus" aria-label="Rezervasyon durumu">
+                    <option value="">Tüm durumlar</option>
+                    <option value="Pending">Beklemede</option>
+                    <option value="Confirmed">Onaylandı</option>
+                    <option value="Completed">Tamamlandı</option>
+                    <option value="Cancelled">İptal edildi</option>
+                </select>
+                <select class="rv-filter" id="rvPayment" aria-label="Ödeme durumu">
+                    <option value="">Tüm ödemeler</option>
+                    <option value="Paid">Ödendi</option>
+                    <option value="Unpaid">Ödenmedi</option>
+                    <option value="Refunded">İade edildi</option>
+                </select>
+                <button class="rv-clear" id="rvClear" type="button" hidden>Filtreleri temizle</button>
+            </div>
+            <div class="rv-table-wrap" id="rvTableWrap">
+                <table class="rv-table">
+                    <thead><tr><th scope="col">Müşteri</th><th scope="col">Konaklama</th><th scope="col">Giriş / Çıkış</th><th scope="col">Misafir</th><th scope="col">Toplam Tutar</th><th scope="col">Ödeme</th><th scope="col">Durum</th><th scope="col">İşlemler</th></tr></thead>
+                    <tbody id="rvRows">
+                        @foreach (var item in reservations)
+                        {
+                            var customerName = ($"{item.FirstName} {item.LastName}").Trim();
+                            if (string.IsNullOrWhiteSpace(customerName)) { customerName = "Müşteri bulunamadı"; }
+                            var houseTitle = string.IsNullOrWhiteSpace(item.HouseTitle) ? "Konaklama bulunamadı" : item.HouseTitle;
+                            var initials = string.Concat(customerName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => x[0])).ToUpper(culture);
+                            var photoUrl = !string.IsNullOrWhiteSpace(item.AppUserId) && customerPhotos.TryGetValue(item.AppUserId, out var profileUrl) ? profileUrl : null;
+                            var hasPhoto = Uri.TryCreate(photoUrl, UriKind.Absolute, out var photoUri) && (photoUri.Scheme == Uri.UriSchemeHttps || photoUri.Scheme == Uri.UriSchemeHttp);
+                            var statusText = item.ReservationStatus switch
+                            {
+                                "Pending" => "Beklemede",
+                                "Confirmed" => "Onaylandı",
+                                "Completed" => "Tamamlandı",
+                                "Cancelled" => "İptal edildi",
+                                _ => "Bilinmiyor"
+                            };
+                            var paymentText = item.PaymentStatus switch
+                            {
+                                "Paid" => "Ödendi",
+                                "Unpaid" => "Ödenmedi",
+                                "Refunded" => "İade edildi",
+                                _ => "Bilinmiyor"
+                            };
+                            var statusClass = (item.ReservationStatus ?? "").ToLowerInvariant();
+                            var paymentClass = (item.PaymentStatus ?? "").ToLowerInvariant();
+                            <tr data-rv-row data-search="@customerName @houseTitle" data-status="@item.ReservationStatus" data-payment="@item.PaymentStatus">
+                                <td data-label="Müşteri">
+                                    <div class="rv-person">
+                                        <span class="rv-avatar" aria-hidden="true">
+                                            <span>@initials</span>
+                                            @if (hasPhoto)
+                                            {
+                                                <img src="@photoUri.AbsoluteUri" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true;" />
+                                            }
+                                        </span>
+                                        <span class="rv-name">@customerName</span>
+                                    </div>
+                                </td>
+                                <td data-label="Konaklama"><div class="rv-house"><span class="rv-house-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-7 9 7M5 10v10h14V10M10 20v-6h4v6" /></svg></span><span class="rv-name">@houseTitle</span></div></td>
+                                <td data-label="Giriş / Çıkış" class="rv-date">
+                                    <span class="rv-date-line">@item.CheckInDate.ToString("dd.MM.yyyy", culture) <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6" /></svg> @item.CheckOutDate.ToString("dd.MM.yyyy", culture)</span>
+                                    <span class="rv-sub">@item.NightCount gece</span>
+                                </td>
+                                <td data-label="Misafir"><span class="rv-guest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="7" r="3.5" /><path d="M5 20v-2a7 7 0 0 1 14 0v2" /></svg>@item.GuestCount kişi</span></td>
+                                <td class="rv-amount" data-label="Toplam Tutar"><strong>@item.TotalPrice.ToString("N2", culture)</strong><span class="rv-currency">CHF</span><span class="rv-sub">@item.PricePerNight.ToString("N2", culture) CHF / gece</span></td>
+                                <td data-label="Ödeme"><span class="rv-badge @paymentClass">@paymentText</span></td>
+                                <td data-label="Durum"><span class="rv-badge @statusClass">@statusText</span></td>
+                                <td data-label="İşlemler" class="rv-cell-actions">
+                                    <div class="rv-actions">
+                                        <a asp-controller="Reservation" asp-action="UpdateReservation" asp-route-id="@item.ReservationId" class="rv-action" title="Rezervasyonu düzenle" aria-label="@customerName rezervasyonunu düzenle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.8 2.8 0 0 0-4-4L4 16v4zM13.5 6.5l4 4" /></svg></a>
+                                        <form asp-controller="Reservation" asp-action="DeleteReservation" asp-route-id="@item.ReservationId" method="post" asp-antiforgery="true" data-rv-delete="@customerName">
+                                            <button type="submit" class="rv-action danger" title="Rezervasyonu sil" aria-label="@customerName rezervasyonunu sil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" /></svg></button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="rv-empty" id="rvNoMatch" role="status" hidden><h2>Rezervasyon bulunamadı</h2><p>Aramanızı veya filtrelerinizi değiştirin.</p></div>
+            <div class="rv-footer">
+                <span id="rvCount" aria-live="polite">@reservations.Count rezervasyon</span>
+                <nav class="rv-pager" id="rvPager" aria-label="Rezervasyon sayfaları" hidden></nav>
+            </div>
+        }
+        else
+        {
+            <div class="rv-empty">
+                <span class="rv-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 3v4M17 3v4M3 10h18M12 13v5m-2.5-2.5h5" /></svg></span>
+                <h2>Henüz rezervasyon yok</h2><p>İlk rezervasyonu oluşturarak başlayabilirsiniz.</p>
+                <a asp-controller="Reservation" asp-action="CreateReservation">Yeni rezervasyon oluştur</a>
+            </div>
+        }
+    </section>
+</div>
+
+<script>
+    (function () {
+        var root = document.getElementById('reservationPage');
+        if (!root) return;
+        root.querySelectorAll('[data-rv-delete]').forEach(function (form) {
+            form.addEventListener('submit', function (e) {
+                if (!window.confirm(form.dataset.rvDelete + ' adlı müşterinin rezervasyonu kalıcı olarak silinecek. İptal etmek istiyorsanız düzenleme ekranından İptal edildi durumunu seçin. Silmek istediğinize emin misiniz?')) e.preventDefault();
+            });
+        });
+        var search = document.getElementById('rvSearch');
+        if (!search) return;
+        var status = document.getElementById('rvStatus');
+        var payment = document.getElementById('rvPayment');
+        var clear = document.getElementById('rvClear');
+        var count = document.getElementById('rvCount');
+        var pager = document.getElementById('rvPager');
+        var noMatch = document.getElementById('rvNoMatch');
+        var tableWrap = document.getElementById('rvTableWrap');
+        var rows = Array.from(root.querySelectorAll('[data-rv-row]'));
+        var pageSize = 10;
+        var page = 1;
+        function normalize(value) {
+            return (value || '').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i');
+        }
+        function pageButton(label, target, disabled, current, ariaLabel) {
+            var button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = label;
+            button.disabled = disabled;
+            button.setAttribute('aria-label', ariaLabel || (label + '. sayfa'));
+            if (current) button.setAttribute('aria-current', 'page');
+            button.addEventListener('click', function () { page = target; render(); });
+            pager.appendChild(button);
+        }
+        function render() {
+            var query = normalize(search.value.trim());
+            var matches = rows.filter(function (row) {
+                return normalize(row.dataset.search).includes(query) && (!status.value || row.dataset.status === status.value) && (!payment.value || row.dataset.payment === payment.value);
+            });
+            var pageCount = Math.max(1, Math.ceil(matches.length / pageSize));
+            page = Math.max(1, Math.min(page, pageCount));
+            var start = (page - 1) * pageSize;
+            var visible = new Set(matches.slice(start, start + pageSize));
+            rows.forEach(function (row) { row.hidden = !visible.has(row); });
+            noMatch.hidden = matches.length !== 0;
+            tableWrap.hidden = matches.length === 0;
+            clear.hidden = !(search.value || status.value || payment.value);
+            count.textContent = matches.length ? (start + 1) + '–' + Math.min(start + pageSize, matches.length) + ' / ' + matches.length + ' rezervasyon' : '0 rezervasyon';
+            pager.replaceChildren();
+            pager.hidden = pageCount < 2;
+            if (pageCount > 1) {
+                pageButton('‹', page - 1, page === 1, false, 'Önceki sayfa');
+                var first = Math.max(1, Math.min(page - 2, pageCount - 4));
+                var last = Math.min(pageCount, first + 4);
+                for (var n = first; n <= last; n++) pageButton(String(n), n, false, n === page);
+                pageButton('›', page + 1, page === pageCount, false, 'Sonraki sayfa');
+            }
+        }
+        function resetPage() { page = 1; render(); }
+        search.addEventListener('input', resetPage);
+        status.addEventListener('change', resetPage);
+        payment.addEventListener('change', resetPage);
+        clear.addEventListener('click', function () { search.value = ''; status.value = ''; payment.value = ''; resetPage(); search.focus(); });
+        render();
+    })();
+</script>

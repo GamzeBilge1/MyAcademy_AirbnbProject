@@ -1,0 +1,1068 @@
+﻿@using System.Globalization
+@using MyAcademy_AirbnbProject.Dtos.ReservationDtos
+@using MyAcademy_AirbnbProject.Dtos.HouseDtos
+@model List<ResultReservationDto>
+@{
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+    ViewData["Title"] = "Rezervasyon Takvimi";
+    ViewData["Breadcrumb"] = ViewData["Title"];
+    var reservations = Model ?? new List<ResultReservationDto>();
+    var houses = ViewBag.Houses as IEnumerable<ResultHouseDto> ?? Enumerable.Empty<ResultHouseDto>();
+    var invariant = CultureInfo.InvariantCulture;
+}
+<style>
+    .rcal {
+        --accent: #95602D;
+        --border: var(--line,#E0DFDA);
+        --ink: var(--text,#16202A);
+        --sub: var(--muted,#69727C);
+        color: var(--ink);
+        min-width: 0;
+    }
+
+        .rcal * {
+            box-sizing: border-box;
+        }
+
+        .rcal [hidden] {
+            display: none !important;
+        }
+
+    .rcal-title {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .rcal-title-icon, .rcal-stat-icon {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        background: #F1E7D7;
+        color: var(--accent);
+        flex: none;
+    }
+
+        .rcal-title-icon svg, .rcal-stat-icon svg {
+            width: 23px;
+            height: 23px;
+        }
+
+    .rcal-stats {
+        display: grid;
+        grid-template-columns: repeat(3,minmax(0,1fr));
+        gap: 14px;
+        margin-bottom: 18px;
+    }
+
+    .rcal-stat {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px;
+        min-width: 0;
+    }
+
+        .rcal-stat span:not(.rcal-stat-icon) {
+            display: block;
+            font-size: 12px;
+            color: var(--sub);
+        }
+
+        .rcal-stat strong {
+            display: block;
+            font-size: 25px;
+            margin-top: 3px;
+            line-height: 1.15;
+            font-weight: 750;
+            font-variant-numeric: tabular-nums;
+        }
+
+    .rcal-stat-icon.in {
+        background: #E5F2E9;
+        color: #34774F;
+    }
+
+    .rcal-stat-icon.out {
+        background: #E5EDF8;
+        color: #376B9E;
+    }
+
+    .rcal-card {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        margin: 0 0 18px;
+        overflow: hidden;
+        min-width: 0;
+    }
+
+    .rcal-toolbar {
+        padding: 15px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .rcal-nav {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        min-width: 0;
+    }
+
+    .rcal-range {
+        font-size: 18px;
+        font-weight: 750;
+        margin: 0 0 0 3px;
+    }
+
+    .rcal-tools {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-left: auto;
+    }
+
+    .rcal-button, .rcal-select {
+        min-height: 36px;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        padding: 7px 12px;
+        background: #fff;
+        color: var(--ink);
+        font: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+        .rcal-button:hover {
+            background: #F5EEE5;
+            color: var(--accent);
+        }
+
+        .rcal-button.icon {
+            display: grid;
+            place-items: center;
+            width: 34px;
+            padding: 0;
+        }
+
+        .rcal-button svg {
+            width: 17px;
+            height: 17px;
+        }
+
+    .rcal-select {
+        min-width: 150px;
+        max-width: 240px;
+    }
+
+    .rcal-modes {
+        display: flex;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: #F8F7F4;
+        padding: 3px;
+        gap: 2px;
+    }
+
+        .rcal-modes button {
+            border: 0;
+            padding: 6px 10px;
+            font: inherit;
+            font-size: 12px;
+            font-weight: 650;
+            border-radius: 5px;
+            cursor: pointer;
+            color: var(--ink);
+            background: transparent;
+            white-space: nowrap;
+        }
+
+            .rcal-modes button[aria-pressed="true"] {
+                color: #fff;
+                background: var(--accent);
+            }
+
+    .rcal button:focus-visible, .rcal a:focus-visible, .rcal select:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+
+    .rcal-legend {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px 17px;
+        padding: 0 15px 14px;
+        color: var(--sub);
+        font-size: 12px;
+    }
+
+    .rcal-legend-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .rcal-swatch {
+        width: 14px;
+        height: 14px;
+        border-radius: 4px;
+        background: #EEF0F2;
+        border: 1px solid #D3D6D8;
+        flex: none;
+    }
+
+        .rcal-swatch.pending, .rcal-booking.pending {
+            background: #FBE9BA;
+            border-color: #E8CA7C;
+            color: #78551B;
+        }
+
+        .rcal-swatch.confirmed, .rcal-booking.confirmed {
+            background: #D8EDDE;
+            border-color: #ACD6B9;
+            color: #24613E;
+        }
+
+        .rcal-swatch.completed, .rcal-booking.completed {
+            background: #DDEAF9;
+            border-color: #B2CDE9;
+            color: #305F90;
+        }
+
+        .rcal-swatch.cancelled, .rcal-booking.cancelled {
+            background: #FCECE9;
+            border: 1px dashed #CA7772;
+            color: #A74441;
+        }
+
+    .rcal-exit-key {
+        color: #54759A;
+        font-size: 17px;
+        font-weight: 750;
+        line-height: 1;
+    }
+
+    .rcal-scroll {
+        overflow: auto;
+        max-height: 620px;
+        margin: 0 12px 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        scrollbar-width: thin;
+    }
+
+    .rcal-board {
+        --house-width: 215px;
+        --days: 14;
+        --board-width: 1041px;
+        min-width: var(--board-width);
+    }
+
+    .rcal-row {
+        display: grid;
+        grid-template-columns: var(--house-width) minmax(0,1fr);
+        min-height: 64px;
+        border-bottom: 1px solid var(--border);
+    }
+
+        .rcal-row:last-child {
+            border-bottom: 0;
+        }
+
+    .rcal-header {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        min-height: 49px;
+        background: #F7F6F3;
+    }
+
+    .rcal-house-head, .rcal-house {
+        position: sticky;
+        left: 0;
+        z-index: 3;
+        background: #fff;
+        border-right: 1px solid #D8D5CE;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 10px;
+        min-width: 0;
+    }
+
+    .rcal-house-head {
+        font-size: 13px;
+        font-weight: 700;
+        background: #F7F6F3;
+        z-index: 6;
+    }
+
+    .rcal-house {
+        box-shadow: 3px 0 6px #16202A06;
+    }
+
+    .rcal-house-img {
+        width: 54px;
+        height: 43px;
+        border-radius: 6px;
+        overflow: hidden;
+        flex: none;
+        position: relative;
+        background: #F2E9DD;
+        display: grid;
+        place-items: center;
+        color: var(--accent);
+    }
+
+        .rcal-house-img svg {
+            width: 23px;
+            height: 23px;
+        }
+
+        .rcal-house-img img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+    .rcal-house strong {
+        font-size: 12.5px;
+        line-height: 1.35;
+        display: block;
+        overflow-wrap: anywhere;
+        font-weight: 650;
+    }
+
+    .rcal-house small {
+        font-size: 10.5px;
+        color: var(--sub);
+        display: block;
+        margin-top: 2px;
+    }
+
+    .rcal-days {
+        display: grid;
+        grid-template-columns: repeat(var(--days),minmax(0,1fr));
+        min-width: 0;
+    }
+
+    .rcal-day {
+        border-right: 1px solid #E6E4DF;
+        min-width: 0;
+    }
+
+        .rcal-day:last-child {
+            border-right: 0;
+        }
+
+        .rcal-day.weekend {
+            background: #F8F7F5;
+        }
+
+        .rcal-day.today {
+            background: #FBF1D9;
+        }
+
+    .rcal-header .rcal-day {
+        display: grid;
+        place-content: center;
+        text-align: center;
+        gap: 3px;
+        padding: 6px 3px;
+        font-size: 11px;
+        color: var(--sub);
+    }
+
+        .rcal-header .rcal-day strong {
+            font-size: 12px;
+            color: var(--ink);
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .rcal-header .rcal-day.today strong {
+            color: #95602D;
+        }
+
+    .rcal-track {
+        display: grid;
+        grid-template-columns: repeat(var(--days),minmax(0,1fr));
+        grid-auto-rows: minmax(36px,1fr);
+        align-content: stretch;
+        min-width: 0;
+        position: relative;
+    }
+
+        .rcal-track .rcal-day {
+            align-self: stretch;
+            z-index: 0;
+        }
+
+    .rcal-booking {
+        position: relative;
+        z-index: 1;
+        align-self: center;
+        height: 30px;
+        min-width: 0;
+        margin: 0 2px;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        padding: 0 6px;
+        border: 1px solid #D3D6D8;
+        background: #EEF0F2;
+        color: #535C65;
+        border-radius: 6px;
+        cursor: pointer;
+        font: inherit;
+        font-size: 11.5px;
+        font-weight: 700;
+        text-align: left;
+        overflow: hidden;
+    }
+
+        .rcal-booking:hover {
+            filter: saturate(1.2);
+            box-shadow: 0 2px 5px #16202A24;
+            z-index: 2;
+        }
+
+        .rcal-booking span {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            min-width: 0;
+        }
+
+        .rcal-booking b {
+            flex: none;
+            font-size: 14px;
+            font-weight: 650;
+        }
+
+    .rcal-checkout {
+        z-index: 2;
+        align-self: center;
+        justify-self: start;
+        width: 22px;
+        height: 24px;
+        margin-left: 3px;
+        color: #376B9E;
+        border: 1px solid #B2CDE9;
+        background: #F0F6FC;
+        border-radius: 5px;
+        font-size: 16px;
+        font-weight: 700;
+        cursor: pointer;
+        padding: 0;
+        line-height: 1;
+    }
+
+        .rcal-checkout.cancelled {
+            background: #FCECE9;
+            border: 1px dashed #CA7772;
+            color: #A74441;
+        }
+
+    .rcal-empty {
+        padding: 32px 16px;
+        color: var(--sub);
+        font-size: 13px;
+        text-align: center;
+    }
+
+    .rcal-card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 14px 17px;
+        background: #FBFAF8;
+        border-bottom: 1px solid var(--border);
+    }
+
+        .rcal-card-head h2 {
+            font-size: 16px;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .rcal-card-head span {
+            font-size: 12px;
+            color: var(--sub);
+        }
+
+    .rcal-events-wrap {
+        overflow-x: auto;
+    }
+
+    .rcal-events {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+        font-size: 13px;
+    }
+
+        .rcal-events th {
+            color: var(--sub);
+            font-size: 12px;
+            font-weight: 650;
+            background: #F8F7F5;
+        }
+
+        .rcal-events th, .rcal-events td {
+            padding: 12px 16px;
+            border-bottom: 1px solid #EFEEEB;
+            white-space: nowrap;
+        }
+
+        .rcal-events tr:last-child td {
+            border-bottom: none;
+        }
+
+    .rcal-event-link {
+        background: none;
+        border: 0;
+        padding: 0;
+        font: inherit;
+        font-weight: 650;
+        color: var(--ink);
+        text-align: left;
+        cursor: pointer;
+    }
+
+        .rcal-event-link:hover {
+            text-decoration: underline;
+            color: var(--accent);
+        }
+
+    .rcal-badge {
+        display: inline-flex;
+        gap: 5px;
+        align-items: center;
+        padding: 4px 9px;
+        border-radius: 999px;
+        color: #626B75;
+        background: #EEF0F2;
+        font-size: 11.5px;
+        font-weight: 650;
+        white-space: nowrap;
+    }
+
+        .rcal-badge.in, .rcal-badge.confirmed, .rcal-badge.paid {
+            color: #287246;
+            background: #E5F2E9;
+        }
+
+        .rcal-badge.out, .rcal-badge.completed {
+            color: #376B9E;
+            background: #E5EDF8;
+        }
+
+        .rcal-badge.pending, .rcal-badge.unpaid {
+            color: #986019;
+            background: #FCF0D8;
+        }
+
+        .rcal-badge.cancelled {
+            color: #A74441;
+            background: #FBE6E4;
+        }
+
+        .rcal-badge.refunded {
+            color: #7557A0;
+            background: #EEE8F8;
+        }
+
+    .rcal-dialog {
+        width: min(480px,calc(100% - 28px));
+        max-height: calc(100vh - 32px);
+        padding: 0;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        color: var(--ink);
+        background: #fff;
+        box-shadow: 0 16px 60px #16202A36;
+        overflow: auto;
+    }
+
+        .rcal-dialog::backdrop {
+            background: rgba(22,32,42,.4);
+        }
+
+    .rcal-dialog-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 15px 18px;
+        background: #FBFAF8;
+        border-bottom: 1px solid var(--border);
+    }
+
+        .rcal-dialog-head h2 {
+            font-size: 16px;
+            margin: 0;
+        }
+
+    .rcal-dialog-body {
+        padding: 20px;
+        display: grid;
+        gap: 16px;
+    }
+
+    .rcal-detail-hero {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .rcal-detail-avatar {
+        width: 44px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+        color: var(--accent);
+        background: #F1E7D7;
+        border-radius: 50%;
+        font-weight: 750;
+        flex: none;
+    }
+
+    .rcal-detail-hero strong {
+        display: block;
+        font-size: 16px;
+    }
+
+    .rcal-detail-hero small {
+        display: block;
+        color: var(--sub);
+        font-size: 12.5px;
+        margin-top: 3px;
+    }
+
+    .rcal-dialog-fields {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        border-top: 1px solid var(--border);
+        padding-top: 16px;
+    }
+
+        .rcal-dialog-fields label {
+            display: block;
+            color: var(--sub);
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        .rcal-dialog-fields strong {
+            display: block;
+            font-size: 14px;
+            font-weight: 650;
+        }
+
+    .rcal-dialog-total {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: #F6EBDD;
+        border-radius: 8px;
+        padding: 14px;
+        color: #805322;
+        gap: 10px;
+        font-size: 14px;
+    }
+
+        .rcal-dialog-total strong {
+            font-size: 19px;
+            white-space: nowrap;
+        }
+
+    .rcal-dialog-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        border-top: 1px solid var(--border);
+        padding: 15px 18px;
+        background: #FBFAF8;
+    }
+
+        .rcal-dialog-actions a {
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: #95602D;
+            border-color: #95602D;
+            color: #fff;
+        }
+
+            .rcal-dialog-actions a:hover {
+                color: #fff;
+                background: #805322;
+            }
+
+    @@media(max-width:950px) {
+        .rcal-tools {
+            margin-left: 0;
+        }
+
+        .rcal-range {
+            font-size: 16px;
+        }
+    }
+
+    @@media(max-width:600px) {
+        .rcal-title-icon {
+            display: none;
+        }
+
+        .rcal-stats {
+            gap: 7px;
+        }
+
+        .rcal-stat {
+            padding: 10px;
+            gap: 6px;
+        }
+
+        .rcal-stat-icon {
+            display: none;
+        }
+
+        .rcal-stat strong {
+            font-size: 20px;
+        }
+
+        .rcal-stat span:not(.rcal-stat-icon) {
+            font-size: 10px;
+        }
+
+        .rcal-board {
+            --house-width: 150px;
+        }
+
+        .rcal-house-img {
+            width: 34px;
+            height: 34px;
+        }
+
+        .rcal-house {
+            padding: 7px;
+            gap: 6px;
+        }
+
+            .rcal-house strong {
+                font-size: 11px;
+            }
+
+        .rcal-select {
+            max-width: 210px;
+        }
+
+        .rcal-scroll {
+            margin: 0 8px 8px;
+        }
+    }
+</style>
+
+<div class="rcal" id="rcalRoot">
+    <section class="page-head">
+        <div class="rcal-title">
+            <span class="rcal-title-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 3v4M17 3v4M3 10h18" /></svg></span>
+            <h1>Rezervasyon Takvimi</h1>
+        </div>
+        <div class="page-actions"><a asp-controller="Reservation" asp-action="CreateReservation" class="btn btn-accent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg> Yeni Rezervasyon</a></div>
+    </section>
+    <section class="rcal-stats" aria-label="Bugünkü rezervasyon istatistikleri">
+        <div class="rcal-stat"><span class="rcal-stat-icon in" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v16h-6M3 12h13m-5-5 5 5-5 5" /></svg></span><div><span>Bugünkü Girişler</span><strong id="rcalIn">0</strong></div></div>
+        <div class="rcal-stat"><span class="rcal-stat-icon out" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H4v16h6M8 12h13m-5-5 5 5-5 5" /></svg></span><div><span>Bugünkü Çıkışlar</span><strong id="rcalOut">0</strong></div></div>
+        <div class="rcal-stat"><span class="rcal-stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19V5m18 14v-7H3m4-4h4v4M3 16h18" /></svg></span><div><span>Dolu Aktif Konaklamalar</span><strong id="rcalOccupied">0</strong></div></div>
+    </section>
+    <section class="rcal-card" aria-label="Konaklama bazlı takvim">
+        <div class="rcal-toolbar">
+            <div class="rcal-nav">
+                <button type="button" id="rcalPrev" class="rcal-button icon" aria-label="Önceki tarih aralığı"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6" /></svg></button>
+                <button type="button" id="rcalNext" class="rcal-button icon" aria-label="Sonraki tarih aralığı"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6" /></svg></button>
+                <h2 class="rcal-range" id="rcalRange" aria-live="polite"></h2>
+            </div>
+            <div class="rcal-tools">
+                <button type="button" id="rcalToday" class="rcal-button">Bugün</button>
+                <select id="rcalFilter" class="rcal-select" aria-label="Konaklama filtresi"><option value="">Tüm konaklamalar</option></select>
+                <div class="rcal-modes" aria-label="Takvim görünümü">
+                    <button type="button" data-mode="week" aria-pressed="false">Hafta</button>
+                    <button type="button" data-mode="fortnight" aria-pressed="true">14 Gün</button>
+                    <button type="button" data-mode="month" aria-pressed="false">Ay</button>
+                </div>
+            </div>
+        </div>
+        <div class="rcal-legend">
+            <span class="rcal-legend-item"><i class="rcal-swatch pending"></i> Beklemede</span>
+            <span class="rcal-legend-item"><i class="rcal-swatch confirmed"></i> Onaylandı</span>
+            <span class="rcal-legend-item"><i class="rcal-swatch completed"></i> Tamamlandı</span>
+            <span class="rcal-legend-item"><i class="rcal-swatch cancelled"></i> İptal edildi</span>
+            <span class="rcal-legend-item"><i class="rcal-exit-key">↪</i> Çıkış günü</span>
+        </div>
+        <div class="rcal-scroll" id="rcalScroll"><div class="rcal-board" id="rcalBoard"></div></div>
+        <div class="rcal-empty" id="rcalEmpty" hidden>Gösterilecek konaklama bulunamadı.</div>
+        <noscript><div class="rcal-empty">Takvimi görüntülemek için JavaScript etkin olmalıdır.</div></noscript>
+    </section>
+
+    <section class="rcal-card">
+        <div class="rcal-card-head"><h2>Yaklaşan 7 Gün</h2><span id="rcalUpcomingRange"></span></div>
+        <div class="rcal-events-wrap" id="rcalEventsWrap"><table class="rcal-events"><thead><tr><th scope="col">Tarih</th><th scope="col">Müşteri</th><th scope="col">Konaklama</th><th scope="col">Durum</th><th scope="col">İşlem</th></tr></thead><tbody id="rcalEvents"></tbody></table></div>
+        <div class="rcal-empty" id="rcalNoEvents" hidden>Önümüzdeki 7 gün için giriş veya çıkış bulunmuyor.</div>
+    </section>
+
+    <dialog id="rcalDialog" class="rcal-dialog" aria-labelledby="rcalDialogTitle">
+        <div class="rcal-dialog-head"><h2 id="rcalDialogTitle">Rezervasyon Bilgileri</h2><button type="button" class="rcal-button icon" id="rcalClose" aria-label="Kapat">✕</button></div>
+        <div class="rcal-dialog-body">
+            <div class="rcal-detail-hero"><span class="rcal-detail-avatar" id="rcalInitials" aria-hidden="true"></span><div><strong id="rcalCustomer"></strong><small id="rcalHouse"></small></div></div>
+            <div class="rcal-dialog-fields">
+                <div><label>Giriş Tarihi</label><strong id="rcalDetailIn"></strong></div>
+                <div><label>Çıkış Tarihi</label><strong id="rcalDetailOut"></strong></div>
+                <div><label>Misafir Sayısı</label><strong id="rcalDetailGuests"></strong></div>
+                <div><label>Gece Sayısı</label><strong id="rcalDetailNights"></strong></div>
+                <div><label>Rezervasyon Durumu</label><span id="rcalDetailStatus" class="rcal-badge"></span></div>
+                <div><label>Ödeme Durumu</label><span id="rcalDetailPayment" class="rcal-badge"></span></div>
+                <div><label>Gecelik Fiyat</label><strong id="rcalDetailPrice"></strong></div>
+            </div>
+            <div class="rcal-dialog-total"><span>Toplam Tutar</span><strong id="rcalDetailTotal"></strong></div>
+        </div>
+        <div class="rcal-dialog-actions"><button type="button" id="rcalCancel" class="rcal-button">Kapat</button><a id="rcalEdit" class="rcal-button">Rezervasyonu Düzenle</a></div>
+    </dialog>
+    <div hidden id="rcalData" aria-hidden="true">
+        @foreach (var h in houses)
+        {
+            var cover = !string.IsNullOrWhiteSpace(h.ImageUrl) ? h.ImageUrl : h.Images?.FirstOrDefault();
+            <span data-house data-id="@h.HouseId" data-title="@h.Title" data-image="@cover" data-active="@(h.IsActive ? "true" : "false")"></span>
+        }
+        @foreach (var r in reservations)
+        {
+            var fullName = ($"{r.FirstName} {r.LastName}").Trim();
+            <span data-reservation data-id="@r.ReservationId" data-house-id="@r.HouseId" data-house-title="@r.HouseTitle"
+                  data-customer="@fullName" data-in="@r.CheckInDate.Date.ToString("yyyy-MM-dd", invariant)" data-out="@r.CheckOutDate.Date.ToString("yyyy-MM-dd", invariant)"
+                  data-guests="@r.GuestCount" data-price="@r.PricePerNight.ToString(invariant)" data-total="@r.TotalPrice.ToString(invariant)"
+                  data-status="@r.ReservationStatus" data-payment="@r.PaymentStatus" data-edit="@Url.Action("UpdateReservation", "Reservation", new { id = r.ReservationId })"></span>
+        }
+    </div>
+</div>
+<script>
+    (function () {
+        'use strict';
+        var root = document.getElementById('rcalRoot');
+        if (!root) return;
+        var el = function (id) { return document.getElementById(id); };
+        var DAY = 86400000;
+        var format = function (day, opts) { return new Intl.DateTimeFormat('tr-TR', Object.assign({timeZone:'UTC'}, opts)).format(new Date(day * DAY)); };
+        var dateLong = function (day) { return format(day,{day:'numeric',month:'long',year:'numeric'}); };
+        var money = new Intl.NumberFormat('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2});
+        function parseDay(s) {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(s || '')) return NaN;
+            var ms = Date.parse(s + 'T00:00:00Z');
+            return Number.isFinite(ms) ? ms / DAY : NaN;
+        }
+        function zurichToday() {
+            var parts = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Zurich',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+            var p = {}; parts.forEach(function (part) { p[part.type] = part.value; });
+            return parseDay(p.year+'-'+p.month+'-'+p.day);
+        }
+        var today = zurichToday(), anchor = today, mode = 'fortnight';
+        var houses = new Map();
+        root.querySelectorAll('[data-house]').forEach(function (node) {
+            var d = node.dataset;
+            houses.set(d.id,{id:d.id,title:d.title || 'Konaklama bulunamadı',image:d.image,active:d.active === 'true',missing:false});
+        });
+        var bookings = Array.from(root.querySelectorAll('[data-reservation]')).map(function (node) {
+            var d = node.dataset;
+            return {id:d.id,house:d.houseId || '__missing',houseTitle:d.houseTitle || 'Konaklama bulunamadı',customer:d.customer || 'Müşteri bulunamadı',start:parseDay(d.in),end:parseDay(d.out),guests:d.guests,price:Number(d.price),total:Number(d.total),status:d.status,payment:d.payment,edit:d.edit};
+        }).filter(function (r) { return Number.isFinite(r.start) && Number.isFinite(r.end) && r.end > r.start; });
+        bookings.forEach(function (r) {
+            if (!houses.has(r.house)) houses.set(r.house,{id:r.house,title:r.houseTitle,image:'',active:false,missing:true});
+        });
+        var houseList = Array.from(houses.values()).sort(function(a,b){return a.title.localeCompare(b.title,'tr-TR');});
+        var statusLabels = {Pending:'Beklemede',Confirmed:'Onaylandı',Completed:'Tamamlandı',Cancelled:'İptal edildi'};
+        var paymentLabels = {Unpaid:'Ödenmedi',Paid:'Ödendi',Refunded:'İade edildi'};
+        var typeClass = function (value, labels) { return Object.prototype.hasOwnProperty.call(labels,value) ? value.toLowerCase() : 'unknown'; };
+        var statusLabel = function (r) { return statusLabels[r.status] || 'Bilinmiyor'; };
+        var activeBookings = bookings.filter(function(r){return r.status !== 'Cancelled';});
+        var node = function(tag, cls, txt){var n=document.createElement(tag); if(cls)n.className=cls; if(txt!==undefined)n.textContent=txt; return n;};
+        var filter = el('rcalFilter');
+        houseList.forEach(function(h){var op=node('option','',h.title+(h.missing?' (Bulunamadı)':(!h.active?' (Pasif)':'')));op.value=h.id;filter.appendChild(op);});
+        el('rcalIn').textContent=activeBookings.filter(function(r){return r.start===today;}).length;
+        el('rcalOut').textContent=activeBookings.filter(function(r){return r.end===today;}).length;
+        var activeHouseIds=new Set(houseList.filter(function(h){return h.active;}).map(function(h){return h.id;}));
+        var occupied = new Set(activeBookings.filter(function(r){return activeHouseIds.has(r.house)&&r.start<=today&&today<r.end;}).map(function(r){return r.house;}));
+        el('rcalOccupied').textContent=occupied.size+' / '+activeHouseIds.size;
+
+        function windowFor(day, selectedMode) {
+            var dt=new Date(day*DAY);
+            if(selectedMode==='month') {
+                var start=Date.UTC(dt.getUTCFullYear(),dt.getUTCMonth(),1)/DAY;
+                var end=Date.UTC(dt.getUTCFullYear(),dt.getUTCMonth()+1,1)/DAY;
+                return {start:start,end:end};
+            }
+            var start=selectedMode==='week'?day-(dt.getUTCDay()+6)%7:day;
+            return {start:start,end:start+(selectedMode==='week'?7:14)};
+        }
+        function go(direction) {
+            var w=windowFor(anchor,mode);
+            if(mode==='month') {
+                var dt=new Date(w.start*DAY);
+                anchor=Date.UTC(dt.getUTCFullYear(),dt.getUTCMonth()+direction,1)/DAY;
+            } else anchor=w.start+direction*(w.end-w.start);
+            render();
+        }
+        function rangeText(start,end) {
+            if(mode==='month') return format(start,{month:'long',year:'numeric'});
+            var a=new Date(start*DAY), b=new Date((end-1)*DAY);
+            return a.getUTCFullYear()===b.getUTCFullYear()
+                ? format(start,{day:'numeric',month:'short'})+' – '+format(end-1,{day:'numeric',month:'short',year:'numeric'})
+                : format(start,{day:'numeric',month:'short',year:'numeric'})+' – '+format(end-1,{day:'numeric',month:'short',year:'numeric'});
+        }
+        function houseCell(h){
+            var box=node('div','rcal-house');
+            var image=node('span','rcal-house-img');
+            var icon=node('span','','⌂');icon.style.fontSize='24px';icon.setAttribute('aria-hidden','true');image.appendChild(icon);
+            if(h.image){
+                try{var u=new URL(h.image,document.baseURI);if(u.protocol==='https:'||u.protocol==='http:'){var img=node('img');img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.addEventListener('error',function(){img.hidden=true;});img.src=u.href;image.appendChild(img);}}catch(_){}
+            }
+            var txt=node('div');txt.appendChild(node('strong','',h.title));if(h.missing||!h.active)txt.appendChild(node('small','',h.missing?'Kayıt bulunamadı':'Pasif'));
+            box.appendChild(image);box.appendChild(txt);return box;
+        }
+        function dayClass(day){var weekday=new Date(day*DAY).getUTCDay();return 'rcal-day'+(weekday===0||weekday===6?' weekend':'')+(day===today?' today':'');}
+        // Visible nights [check-in, check-out); an exit marker on the checkout day does not occupy that night.
+        // Each lane reserves the marker cell too, so same-day turnovers and cancelled records never overlap visually.
+        function segmentsFor(items,w){
+            var ends=[];
+            return items.filter(function(r){return r.start<w.end && r.end>=w.start;}).sort(function(a,b){return a.start-b.start||a.end-b.end;}).map(function(r){
+                var first=Math.max(w.start,r.start), nightEnd=Math.min(w.end,r.end);
+                var exit=r.end>=w.start&&r.end<w.end;
+                var displayEnd=Math.max(nightEnd,exit?r.end+1:nightEnd);
+                var lane=ends.findIndex(function(end){return end<=first;});
+                if(lane===-1)lane=ends.length;ends[lane]=displayEnd;
+                return {r:r,first:first,nightEnd:nightEnd,exit:exit,lane:lane+1};
+            });
+        }
+        function bookingButton(r,cls,text){
+            var button=node('button',cls,text);
+            button.type='button';
+            button.title=r.customer+' · '+r.houseTitle+' · '+dateLong(r.start)+' – '+dateLong(r.end)+' · '+statusLabel(r);
+            button.setAttribute('aria-label',button.title+'; rezervasyon bilgilerini aç');
+            button.addEventListener('click',function(){openDetails(r);});
+            return button;
+        }
+        function renderBoard(w) {
+            var board=el('rcalBoard'), days=w.end-w.start;
+            board.replaceChildren();
+            board.style.setProperty('--days',days);
+            board.style.setProperty('--board-width',(215+days*57)+'px');
+            var header=node('div','rcal-row rcal-header');
+            header.appendChild(node('div','rcal-house-head','Konaklama'));
+            var dates=node('div','rcal-days');
+            for(var i=w.start;i<w.end;i++){
+                var d=node('div',dayClass(i));d.appendChild(node('strong','',format(i,{day:'numeric',month:'short'})));d.appendChild(node('span','',format(i,{weekday:'short'})));dates.appendChild(d);
+            }
+            header.appendChild(dates);board.appendChild(header);
+            var selected=houseList.filter(function(h){return !filter.value||filter.value===h.id;});
+            el('rcalEmpty').hidden=selected.length!==0;el('rcalScroll').hidden=selected.length===0;
+            selected.forEach(function(h){
+                var row=node('div','rcal-row');row.appendChild(houseCell(h));
+                var track=node('div','rcal-track');
+                var segments=segmentsFor(bookings.filter(function(r){return r.house===h.id;}),w);
+                var lanes=Math.max(1,segments.reduce(function(max,s){return Math.max(max,s.lane);},0));
+                track.style.gridTemplateRows='repeat('+lanes+',minmax(36px,1fr))';
+                for(var day=w.start;day<w.end;day++){
+                    var cell=node('div',dayClass(day));cell.style.gridColumn=String(day-w.start+1);cell.style.gridRow='1 / span '+lanes;track.appendChild(cell);
+                }
+                segments.forEach(function(s){
+                    var r=s.r, status=typeClass(r.status,statusLabels);
+                    if(s.nightEnd>s.first){
+                        var bar=bookingButton(r,'rcal-booking '+status,'');
+                        bar.style.gridColumn=(s.first-w.start+1)+' / '+(s.nightEnd-w.start+1);bar.style.gridRow=String(s.lane);
+                        if(r.start>=w.start)bar.appendChild(node('b','','→'));else bar.appendChild(node('b','','‹'));
+                        bar.appendChild(node('span','',r.customer));
+                        if(r.end>=w.end)bar.appendChild(node('b','','›'));
+                        track.appendChild(bar);
+                    }
+                    if(s.exit){
+                        var marker=bookingButton(r,'rcal-checkout '+(r.status==='Cancelled'?'cancelled':''),'↪');
+                        marker.style.gridColumn=String(r.end-w.start+1);marker.style.gridRow=String(s.lane);
+                        marker.title='Çıkış: '+r.customer+' · '+dateLong(r.end);marker.setAttribute('aria-label',marker.title+'; rezervasyon bilgilerini aç');track.appendChild(marker);
+                    }
+                });
+                row.appendChild(track);board.appendChild(row);
+            });
+        }
+        function upcomingFor(items,first){
+            var result=[];
+            items.forEach(function(r){
+                if(r.status==='Cancelled')return;
+                if(r.start>=first&&r.start<first+7)result.push({r:r,day:r.start,kind:'in'});
+                if(r.end>=first&&r.end<first+7)result.push({r:r,day:r.end,kind:'out'});
+            });
+            return result.sort(function(a,b){return a.day-b.day||(a.kind===b.kind?0:a.kind==='out'?-1:1);});
+        }
+        function renderUpcoming(){
+            var body=el('rcalEvents');body.replaceChildren();
+            el('rcalUpcomingRange').textContent=format(today,{day:'numeric',month:'short'})+' – '+format(today+6,{day:'numeric',month:'short',year:'numeric'});
+            var entries=upcomingFor(bookings.filter(function(r){return !filter.value||filter.value===r.house;}),today);
+            el('rcalNoEvents').hidden=entries.length!==0;el('rcalEventsWrap').hidden=entries.length===0;
+            entries.forEach(function(e){
+                var tr=node('tr');tr.appendChild(node('td','',format(e.day,{day:'numeric',month:'short',year:'numeric',weekday:'short'})));
+                var td=node('td');td.appendChild(bookingButton(e.r,'rcal-event-link',e.r.customer));tr.appendChild(td);
+                tr.appendChild(node('td','',e.r.houseTitle));
+                var status=node('td');status.appendChild(node('span','rcal-badge '+typeClass(e.r.status,statusLabels),statusLabel(e.r)));tr.appendChild(status);
+                var kind=node('td');kind.appendChild(node('span','rcal-badge '+e.kind,e.kind==='in'?'Giriş':'Çıkış'));tr.appendChild(kind);body.appendChild(tr);
+            });
+        }
+        function setText(id,text){el(id).textContent=text;}
+        function badge(id,value,labels){var b=el(id);b.textContent=labels[value]||'Bilinmiyor';b.className='rcal-badge '+typeClass(value,labels);}
+        function openDetails(r){
+            setText('rcalInitials',r.customer.split(/\s+/).filter(Boolean).slice(0,2).map(function(s){return Array.from(s)[0].toLocaleUpperCase('tr-TR');}).join(''));
+            setText('rcalCustomer',r.customer);setText('rcalHouse',r.houseTitle);
+            setText('rcalDetailIn',dateLong(r.start));setText('rcalDetailOut',dateLong(r.end));
+            setText('rcalDetailGuests',r.guests+' kişi');setText('rcalDetailNights',(r.end-r.start)+' gece');
+            badge('rcalDetailStatus',r.status,statusLabels);badge('rcalDetailPayment',r.payment,paymentLabels);
+            setText('rcalDetailPrice',Number.isFinite(r.price)?money.format(r.price)+' CHF':'—');
+            setText('rcalDetailTotal',Number.isFinite(r.total)?money.format(r.total)+' CHF':'—');
+            var edit=el('rcalEdit');edit.hidden=!r.edit;if(r.edit)edit.href=r.edit;else edit.removeAttribute('href');
+            var dialog=el('rcalDialog');if(!dialog.open)dialog.showModal();
+        }
+        function close(){el('rcalDialog').close();}
+        el('rcalClose').addEventListener('click',close);
+        el('rcalCancel').addEventListener('click',close);
+        el('rcalDialog').addEventListener('click',function(e){if(e.target===this)close();});
+        function render(){
+            var w=windowFor(anchor,mode);
+            el('rcalRange').textContent=rangeText(w.start,w.end);
+            renderBoard(w);renderUpcoming();
+        }
+        el('rcalPrev').addEventListener('click',function(){go(-1);el('rcalScroll').scrollLeft=0;});
+        el('rcalNext').addEventListener('click',function(){go(1);el('rcalScroll').scrollLeft=0;});
+        el('rcalToday').addEventListener('click',function(){anchor=today;render();el('rcalScroll').scrollLeft=0;});
+        filter.addEventListener('change',render);
+        root.querySelectorAll('[data-mode]').forEach(function(b){
+            b.addEventListener('click',function(){
+                mode=b.dataset.mode;
+                root.querySelectorAll('[data-mode]').forEach(function(btn){btn.setAttribute('aria-pressed',String(btn===b));});
+                render();el('rcalScroll').scrollLeft=0;
+            });
+        });
+        render();
+    })();
+</script>

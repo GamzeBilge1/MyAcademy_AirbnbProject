@@ -20,30 +20,30 @@ namespace MyAcademy_AirbnbProject.Services.Concrete
             _cityCollection = mongoDatabase.GetCollection<City>(mongoDbSettings.Value.CityCollectionName);
             _mapper = mapper;
         }
-        async Task ICityService.CreateCityAsync(CreateCityDto createCityDto)
+        public async Task CreateCityAsync(CreateCityDto createCityDto)
         {
             var value = _mapper.Map<City>(createCityDto);
             await _cityCollection.InsertOneAsync(value);
         }
 
-       async Task ICityService.DeleteCityAsync(string id)
+       public async Task DeleteCityAsync(string id)
         {
             await _cityCollection.DeleteOneAsync(x => x.CityId == id);
         }
 
-        async Task<List<ResultCityDto>> ICityService.GetAllCitiesAsync()
+        public async Task<List<ResultCityDto>> GetAllCitiesAsync()
         {
             var values = await _cityCollection.Find(x => true).ToListAsync();
             return _mapper.Map<List<ResultCityDto>>(values);
         }
 
-        async Task<GetByIdCityDto> ICityService.GetByIdCityAsync(string id)
+        public async Task<GetByIdCityDto> GetByIdCityAsync(string id)
         {
             var value = await _cityCollection.Find(x => x.CityId == id).FirstOrDefaultAsync();
             return _mapper.Map<GetByIdCityDto>(value);
         }
 
-        async Task ICityService.UpdateCityAsync(UpdateCityDto updateCityDto)
+        public async Task UpdateCityAsync(UpdateCityDto updateCityDto)
         {
             var value = _mapper.Map<City>(updateCityDto);
             await _cityCollection.ReplaceOneAsync(x => x.CityId == updateCityDto.CityId, value);

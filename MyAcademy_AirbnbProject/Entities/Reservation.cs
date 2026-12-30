@@ -19,7 +19,11 @@ namespace MyAcademy_AirbnbProject.Entities
         public DateTime CheckOutDate { get; set; }
 
         public int GuestCount { get; set; }
+        public decimal PricePerNight { get; set; }
+
         public decimal TotalPrice { get; set; }
+
+        public string PaymentStatus { get; set; } = "Unpaid";
 
         public string ReservationStatus { get; set; } = "Pending";
 

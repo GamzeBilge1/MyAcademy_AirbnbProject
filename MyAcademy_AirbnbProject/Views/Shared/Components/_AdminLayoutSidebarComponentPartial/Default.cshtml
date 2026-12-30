@@ -1,5 +1,6 @@
 ﻿@{
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
 }
 
 <aside class="sidebar" id="sidebar" aria-label="Yönetim menüsü">
@@ -40,7 +41,7 @@
             <span class="sb-label">Rezervasyon Yönetimi</span>
             <ul class="sb-list">
                 <li>
-                    <a href="admin-reservations.html" class="sb-link" title="Rezervasyon Listesi">
+                    <a asp-controller="Reservation" asp-action="ReservationList" class="sb-link" aria-current="@(currentController == "Reservation" && currentAction != "ReservationCalendar" ? "page" : null)" title="Rezervasyon Listesi">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                             <rect x="4" y="3.5" width="16" height="17" rx="2" />
                             <path d="M8 8h8M8 12h8M8 16h5" />
@@ -50,7 +51,7 @@
                 </li>
 
                 <li>
-                    <a href="#" class="sb-link" data-soon title="Takvim Görünümü">
+                    <a asp-controller="Reservation" asp-action="ReservationCalendar" class="sb-link" aria-current="@(currentController == "Reservation" && currentAction == "ReservationCalendar" ? "page" : null)" title="Takvim Görünümü">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                             <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
                             <path d="M3.5 10h17M8 3v4M16 3v4" />
@@ -120,7 +121,7 @@
             <span class="sb-label">Müşteri Yönetimi</span>
             <ul class="sb-list">
                 <li>
-                    <a href="#" class="sb-link" data-soon title="Müşteriler">
+                    <a asp-controller="AppUser" asp-action="AppUserList" class="sb-link" aria-current="@(currentController == "AppUser" ? "page" : null)" title="Müşteriler">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                             <circle cx="9" cy="8" r="3.3" />
                             <path d="M3 19.5c.9-3.1 3.2-4.8 6-4.8s5.1 1.7 6 4.8M16 4.9a3.2 3.2 0 010 6.2M18.3 14.8c1.5.7 2.4 2.2 2.8 4.7" />

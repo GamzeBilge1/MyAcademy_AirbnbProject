@@ -682,6 +682,94 @@
                 outline-offset: 3px;
             }
 
+    .he-publish-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+        gap: 12px;
+    }
+
+    .he-publish-option {
+        min-width: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 7px 8px;
+        border: 1px solid var(--line,#DDD);
+        border-radius: 10px;
+        padding: 13px 12px;
+        background: #fff;
+    }
+
+    .he-publish-label {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--text,#16202A);
+    }
+
+        .he-publish-label svg {
+            width: 19px;
+            height: 19px;
+            flex: none;
+            color: #33714E;
+        }
+
+    .he-publish-option.is-featured .he-publish-label svg {
+        color: #95602D;
+    }
+
+    .he-publish-description {
+        font-size: 12px;
+        font-weight: 550;
+        color: var(--muted,#69727C);
+        overflow-wrap: anywhere;
+    }
+
+    .he-publish-option .he-status {
+        flex: none;
+        margin: 0;
+    }
+
+    .he-publish-option.is-featured .he-status input {
+        background: #B9AFA3;
+    }
+
+        .he-publish-option.is-featured .he-status input:checked {
+            background: #A66A2C;
+        }
+
+    .he-preview-heading {
+        margin: 3px 0 0;
+        padding-top: 14px;
+        border-top: 1px solid var(--line,#DDD);
+        color: var(--text,#16202A);
+        font-size: 14px;
+        font-weight: 650;
+    }
+
+    .he-publish-panel .he-mini {
+        grid-template-columns: minmax(95px, 37%) minmax(0, 1fr);
+        border: 1px solid var(--line,#DDD);
+        padding: 9px;
+        border-radius: 10px;
+    }
+
+    .he-publish-panel .he-minipic {
+        aspect-ratio: 16/11;
+        min-height: 100px;
+    }
+
+    .he-publish-panel .he-action-footer {
+        background: #fff;
+    }
+
+        .he-publish-panel .he-action-footer .he-cancel {
+            border-color: #95602D;
+        }
+
     .he-mini {
         display: grid;
         grid-template-columns: 100px minmax(0,1fr);
@@ -970,9 +1058,35 @@
                     <span class="he-error" id="hePhotoMessage" aria-live="polite"></span>
                 </div>
             </section>
-            <section class="he-panel">
-                <div class="he-panel-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v5h4l10 4V5L8 10H4zM8 15l2 5" /></svg><h2>Yayın Durumu ve Önizleme</h2><label class="he-status"><input asp-for="IsActive" type="checkbox" /><span id="heStatusText">Yayında</span></label></div>
+            <section class="he-panel he-publish-panel">
+                <div class="he-panel-head">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v5h4l10 4V5L8 10H4zM8 15l2 5" /></svg>
+                    <h2>Yayın ve Vitrin</h2>
+                </div>
                 <div class="he-body">
+                    <div class="he-publish-grid">
+                        <div class="he-publish-option">
+                            <span class="he-publish-label" id="heActiveLabel">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m8 12 2.5 2.5 5.5-5.5" /></svg>
+                                Yayın durumu
+                            </span>
+                            <span class="he-publish-description" id="heStatusText">@(Model.IsActive ? "Yayında" : "Pasif")</span>
+                            <label class="he-status">
+                                <input asp-for="IsActive" type="checkbox" aria-labelledby="heActiveLabel" />
+                            </label>
+                        </div>
+                        <div class="he-publish-option is-featured">
+                            <span class="he-publish-label" id="heFeaturedLabel">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></svg>
+                                Vitrin
+                            </span>
+                            <span class="he-publish-description" id="heFeaturedText">@(Model.IsFeatured ? (Model.IsActive ? "Vitrinde" : "Seçili · Pasif") : "Vitrinde göster")</span>
+                            <label class="he-status">
+                                <input asp-for="IsFeatured" type="checkbox" aria-labelledby="heFeaturedLabel" />
+                            </label>
+                        </div>
+                    </div>
+                    <h3 class="he-preview-heading">Konaklama Önizlemesi</h3>
                     <div class="he-mini">
                         <div class="he-minipic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M8 8h.1" /></svg><img id="heMiniPreview" alt="Konaklamanın önizlemesi" hidden /></div>
                         <div class="he-minibody">
@@ -1040,6 +1154,9 @@
             var active = byId("IsActive").checked;
             text("heStatusText", active ? "Yayında" : "Pasif");
             byId("heStatusText").style.color = active ? "#33714E" : "#69727C";
+            var featured = byId("IsFeatured").checked;
+            text("heFeaturedText", featured ? (active ? "Vitrinde" : "Seçili · Pasif") : "Vitrinde göster");
+            byId("heFeaturedText").style.color = featured && active ? "#95602D" : "#69727C";
             var imageCount = Array.from(form.querySelectorAll('input[name="Images"]')).filter(function(input) { return input.value.trim(); }).length + (url ? 1 : 0);
             text("heImageCount", imageCount + " görsel");
         }

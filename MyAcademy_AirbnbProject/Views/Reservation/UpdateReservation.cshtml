@@ -1,0 +1,799 @@
+﻿@using System.Globalization
+@using Microsoft.AspNetCore.Mvc.Rendering
+@using MyAcademy_AirbnbProject.Dtos.HouseDtos
+@using MyAcademy_AirbnbProject.Dtos.AppUserDtos
+@model MyAcademy_AirbnbProject.Dtos.ReservationDtos.GetByIdReservationDto
+
+@{
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+    ViewData["Title"] = "Rezervasyonu Düzenle";
+    ViewData["Breadcrumb"] = ViewData["Title"];
+
+    var houseOptions = ViewBag.Houses as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>();
+    var customerOptions = ViewBag.AppUsers as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>();
+    var houseDetails = ViewBag.HouseDetails as IEnumerable<ResultHouseDto> ?? Enumerable.Empty<ResultHouseDto>();
+    var customerDetails = ViewBag.AppUserDetails as IEnumerable<ResultAppUserDto> ?? Enumerable.Empty<ResultAppUserDto>();
+}
+
+<style>
+    .rc-page {
+        --rc-accent: #95602D;
+        --rc-line: var(--line,#E0DFDA);
+        --rc-text: var(--text,#16202A);
+        --rc-muted: var(--muted,#69727C);
+        color: var(--rc-text);
+    }
+
+        .rc-page * {
+            box-sizing: border-box;
+        }
+
+    .rc-title {
+        display: flex;
+        gap: 13px;
+        align-items: center;
+    }
+
+    .rc-title-icon {
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        flex: none;
+        background: #F1E7D7;
+        color: var(--rc-accent);
+        border-radius: 11px;
+    }
+
+        .rc-title-icon svg {
+            width: 24px;
+            height: 24px;
+        }
+
+    .rc-grid {
+        display: grid;
+        grid-template-columns: minmax(0,1.3fr) minmax(320px,.85fr);
+        align-items: start;
+        gap: 18px;
+    }
+
+    .rc-stack {
+        display: grid;
+        gap: 16px;
+        min-width: 0;
+    }
+
+    .rc-panel {
+        background: #fff;
+        border: 1px solid var(--rc-line);
+        border-radius: 12px;
+        overflow: hidden;
+        min-width: 0;
+        box-shadow: 0 3px 12px rgba(22,32,42,.035);
+    }
+
+    .rc-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: #FBFAF8;
+        border-bottom: 1px solid var(--rc-line);
+        padding: 15px 18px;
+    }
+
+        .rc-head svg {
+            color: var(--rc-accent);
+            width: 20px;
+            height: 20px;
+            flex: none;
+        }
+
+        .rc-head h2 {
+            font-size: 15.5px;
+            font-weight: 700;
+            margin: 0;
+            line-height: 1.3;
+        }
+
+    .rc-body {
+        display: grid;
+        gap: 17px;
+        padding: 20px 18px;
+    }
+
+    .rc-row {
+        display: grid;
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        gap: 14px;
+    }
+
+    .rc-field {
+        min-width: 0;
+        display: grid;
+        gap: 7px;
+        align-content: start;
+    }
+
+        .rc-field label {
+            font-size: 13.5px;
+            font-weight: 650;
+        }
+
+    .rc-required {
+        color: #A64E43;
+    }
+
+    .rc-input {
+        width: 100%;
+        height: 46px;
+        border: 1px solid var(--rc-line);
+        border-radius: 8px;
+        background: #fff;
+        padding: 0 12px;
+        color: var(--rc-text);
+        font: inherit;
+        font-size: 14px;
+        min-width: 0;
+    }
+
+    select.rc-input {
+        padding-right: 28px;
+    }
+
+    .rc-input:focus {
+        outline: none;
+        border-color: #A66A2C;
+        box-shadow: 0 0 0 3px #95602D18;
+    }
+
+    .rc-input:disabled {
+        background: #F7F6F3;
+        color: #888;
+    }
+
+    .rc-input.input-validation-error {
+        border-color: #A74441;
+    }
+
+    .rc-help {
+        font-size: 12px;
+        color: var(--rc-muted);
+        line-height: 1.5;
+        margin: 0;
+    }
+
+    .rc-error {
+        font-size: 12px;
+        color: #A74441;
+        line-height: 1.5;
+    }
+
+        .rc-error:empty, .rc-page .validation-summary-valid {
+            display: none;
+        }
+
+    .rc-summary-error.validation-summary-errors {
+        display: block;
+        color: #A74441;
+        background: #FBE6E4;
+        border: 1px solid #EBC6BE;
+        border-radius: 8px;
+        padding: 12px 15px;
+        font-size: 13px;
+        margin-bottom: 16px;
+    }
+
+    .rc-summary-error ul {
+        margin: 0;
+        padding-left: 20px;
+    }
+
+    .rc-hint {
+        padding: 11px 12px;
+        border-radius: 8px;
+        background: #F8F4ED;
+        color: #806449;
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        font-size: 12px;
+        line-height: 1.5;
+    }
+
+        .rc-hint svg {
+            width: 17px;
+            height: 17px;
+            flex: none;
+        }
+
+    .rc-choice {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+    }
+
+    .rc-choice-icon {
+        display: grid;
+        place-items: center;
+        width: 42px;
+        height: 42px;
+        flex: none;
+        border-radius: 10px;
+        background: #F2E9DD;
+        color: var(--rc-accent);
+    }
+
+        .rc-choice-icon svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        .rc-choice-icon.customer {
+            background: #E9EEF5;
+            color: #416F9E;
+            border-radius: 50%;
+            overflow: hidden;
+            width: 48px;
+            height: 48px;
+        }
+
+            .rc-choice-icon.customer img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                grid-area: 1/1;
+            }
+
+            .rc-choice-icon.customer #rcCustomerInitials {
+                font-size: 15px;
+                font-weight: 700;
+                grid-area: 1/1;
+            }
+
+            .rc-choice-icon.customer svg {
+                grid-area: 1/1;
+            }
+
+    .rc-choice label {
+        display: block;
+        font-size: 12px;
+        color: var(--rc-muted);
+        margin-bottom: 3px;
+    }
+
+    .rc-choice strong {
+        font-size: 14px;
+        line-height: 1.4;
+        display: block;
+        overflow-wrap: anywhere;
+    }
+
+    .rc-separator {
+        height: 1px;
+        background: var(--rc-line);
+    }
+
+    .rc-stay {
+        display: grid;
+        grid-template-columns: minmax(0,1fr) 26px minmax(0,1fr);
+        align-items: center;
+        gap: 8px;
+        padding: 13px 11px;
+        border: 1px solid #E9E4DC;
+        border-radius: 9px;
+        background: #FCFBF9;
+    }
+
+        .rc-stay div {
+            min-width: 0;
+        }
+
+        .rc-stay .rc-help {
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .rc-stay strong {
+            font-size: 14px;
+            font-weight: 700;
+            display: block;
+            white-space: nowrap;
+        }
+
+        .rc-stay svg {
+            width: 18px;
+            height: 18px;
+            color: var(--rc-accent);
+            justify-self: center;
+        }
+
+    .rc-breakdown {
+        display: grid;
+        gap: 12px;
+    }
+
+    .rc-detail {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        font-size: 13px;
+    }
+
+        .rc-detail span:first-child {
+            color: var(--rc-muted);
+        }
+
+        .rc-detail strong {
+            font-weight: 650;
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+    .rc-total {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 15px;
+        border-radius: 9px;
+        background: #F6EBDD;
+        color: #805322;
+    }
+
+        .rc-total .rc-total-label {
+            font-size: 13px;
+            font-weight: 650;
+            display: block;
+        }
+
+        .rc-total strong {
+            font-weight: 750;
+            font-size: clamp(18px,2vw,25px);
+            line-height: 1.2;
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+    .rc-status-line {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 13px;
+        color: var(--rc-muted);
+    }
+
+    .rc-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11.5px;
+        white-space: nowrap;
+        font-weight: 650;
+        border-radius: 999px;
+        padding: 5px 9px;
+        background: #EEF0F2;
+        color: #68717D;
+    }
+
+        .rc-badge::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+            flex: none;
+        }
+
+        .rc-badge.pending, .rc-badge.unpaid {
+            background: #FCF0D8;
+            color: #986019;
+        }
+
+        .rc-badge.confirmed, .rc-badge.paid {
+            background: #E5F2E9;
+            color: #287246;
+        }
+
+        .rc-badge.completed {
+            background: #E5EDF8;
+            color: #376B9E;
+        }
+
+        .rc-badge.cancelled {
+            background: #FBE6E4;
+            color: #A74441;
+        }
+
+        .rc-badge.refunded {
+            background: #EEE8F8;
+            color: #7557A0;
+        }
+
+    .rc-actions {
+        display: grid;
+        grid-template-columns: minmax(100px,.7fr) minmax(0,1.5fr);
+        gap: 10px;
+        padding: 17px 18px;
+        background: #FBFAF8;
+        border-top: 1px solid var(--rc-line);
+    }
+
+    .rc-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        text-align: center;
+        min-height: 46px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        border: 1px solid #D9D5CE;
+        text-decoration: none;
+        background: #fff;
+        color: #51483E;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+        .rc-btn svg {
+            width: 17px;
+            height: 17px;
+            flex: none;
+        }
+
+        .rc-btn:hover {
+            background: #F1E7DA;
+            color: #805322;
+        }
+
+        .rc-btn.save {
+            background: var(--rc-accent);
+            border-color: var(--rc-accent);
+            color: #fff;
+        }
+
+            .rc-btn.save:hover {
+                background: #805322;
+                border-color: #805322;
+            }
+
+        .rc-btn:focus-visible {
+            outline: 2px solid var(--rc-accent);
+            outline-offset: 2px;
+        }
+
+        .rc-btn:disabled {
+            opacity: .55;
+            cursor: not-allowed;
+        }
+
+    .rc-page [hidden] {
+        display: none !important;
+    }
+
+    @@media(max-width:1000px) {
+        .rc-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media(max-width:540px) {
+        .rc-row {
+            grid-template-columns: 1fr;
+        }
+
+        .rc-body, .rc-head, .rc-actions {
+            padding: 14px;
+        }
+
+        .rc-title-icon {
+            display: none;
+        }
+    }
+
+    @@media(max-width:360px) {
+        .rc-actions {
+            grid-template-columns: 1fr;
+        }
+
+        .rc-stay strong {
+            font-size: 12px;
+        }
+    }
+</style>
+
+<div class="rc-page">
+    <section class="page-head">
+        <div class="rc-title">
+            <span class="rc-title-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 3v4M17 3v4M3 10h18M12 13v5m-2.5-2.5h5" /></svg></span>
+            <div><h1>Rezervasyonu Düzenle</h1></div>
+        </div>
+    </section>
+
+    <form asp-controller="Reservation" asp-action="UpdateReservation" method="post" asp-antiforgery="true" id="rcForm" data-original-house="@Model.HouseId" data-original-price="@Model.PricePerNight.ToString(CultureInfo.InvariantCulture)">
+        <input asp-for="ReservationId" type="hidden" />
+        <div asp-validation-summary="ModelOnly" class="rc-summary-error"></div>
+
+        <div class="rc-grid">
+            <div class="rc-stack">
+                <section class="rc-panel">
+                    <header class="rc-head">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="7" r="3.5" /><path d="M5 20v-2a7 7 0 0 1 14 0v2" /></svg>
+                        <h2>Müşteri ve Konaklama Bilgileri</h2>
+                    </header>
+                    <div class="rc-body">
+                        <div class="rc-field">
+                            <label asp-for="AppUserId">Müşteri <span class="rc-required">*</span></label>
+                            <select asp-for="AppUserId" asp-items="customerOptions" class="rc-input" required>
+                                <option value="">Müşteri seçiniz</option>
+                            </select>
+                            <span asp-validation-for="AppUserId" class="rc-error"></span>
+                            @if (!customerOptions.Any())
+                            {
+                                <p class="rc-help">Aktif müşteri bulunamadı. <a asp-controller="AppUser" asp-action="CreateAppUser">Yeni müşteri ekle</a></p>
+                            }
+                        </div>
+                        <div class="rc-field">
+                            <label asp-for="HouseId">Konaklama <span class="rc-required">*</span></label>
+                            <select asp-for="HouseId" asp-items="houseOptions" class="rc-input" required>
+                                <option value="">Konaklama seçiniz</option>
+                            </select>
+                            <span asp-validation-for="HouseId" class="rc-error"></span>
+                            @if (!houseOptions.Any())
+                            {
+                                <p class="rc-help">Aktif konaklama bulunamadı. <a asp-controller="House" asp-action="CreateHouse">Yeni konaklama ekle</a></p>
+                            }
+                        </div>
+                    </div>
+                </section>
+
+                <section class="rc-panel">
+                    <header class="rc-head">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 3v4M17 3v4M3 10h18M8 14h2m4 0h2m-8 4h2" /></svg>
+                        <h2>Konaklama Tarihleri ve Misafirler</h2>
+                    </header>
+                    <div class="rc-body">
+                        <div class="rc-row">
+                            <div class="rc-field">
+                                <label asp-for="CheckInDate">Giriş Tarihi <span class="rc-required">*</span></label>
+                                <input asp-for="CheckInDate" asp-format="{0:yyyy-MM-dd}" type="date" class="rc-input" required />
+                                <span asp-validation-for="CheckInDate" class="rc-error"></span>
+                            </div>
+                            <div class="rc-field">
+                                <label asp-for="CheckOutDate">Çıkış Tarihi <span class="rc-required">*</span></label>
+                                <input asp-for="CheckOutDate" asp-format="{0:yyyy-MM-dd}" type="date" class="rc-input" required />
+                                <span asp-validation-for="CheckOutDate" class="rc-error"></span>
+                                <span id="rcDateError" class="rc-error" aria-live="polite" hidden>Çıkış tarihi giriş tarihinden sonra olmalıdır.</span>
+                            </div>
+                        </div>
+                        <div class="rc-field">
+                            <label asp-for="GuestCount">Misafir Sayısı <span class="rc-required">*</span></label>
+                            <input asp-for="GuestCount" type="number" min="1" step="1" class="rc-input" required />
+                            <span id="rcCapacity" class="rc-help">Konaklama seçildiğinde kapasite bilgisi gösterilir.</span>
+                            <span asp-validation-for="GuestCount" class="rc-error"></span>
+                            <span id="rcGuestError" class="rc-error" aria-live="polite" hidden>Misafir sayısı konaklama kapasitesine uygun değil.</span>
+                        </div>
+                        <div class="rc-hint">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5m0-8h.1" /></svg>
+                            <span>Seçilen tarihlerin müsaitliği rezervasyon güncellenirken kontrol edilir.</span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="rc-panel">
+                    <header class="rc-head">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18M7 15h4m4 0h2" /></svg>
+                        <h2>Rezervasyon ve Ödeme Durumu</h2>
+                    </header>
+                    <div class="rc-body">
+                        <div class="rc-row">
+                            <div class="rc-field">
+                                <label asp-for="ReservationStatus">Rezervasyon Durumu <span class="rc-required">*</span></label>
+                                <select asp-for="ReservationStatus" class="rc-input" required>
+                                    <option value="Pending">Beklemede</option>
+                                    <option value="Confirmed">Onaylandı</option>
+                                    <option value="Completed">Tamamlandı</option>
+                                    <option value="Cancelled">İptal edildi</option>
+                                </select>
+                                <span asp-validation-for="ReservationStatus" class="rc-error"></span>
+                            </div>
+                            <div class="rc-field">
+                                <label asp-for="PaymentStatus">Ödeme Durumu <span class="rc-required">*</span></label>
+                                <select asp-for="PaymentStatus" class="rc-input" required>
+                                    <option value="Unpaid">Ödenmedi</option>
+                                    <option value="Paid">Ödendi</option>
+                                    <option value="Refunded">İade edildi</option>
+                                </select>
+                                <span asp-validation-for="PaymentStatus" class="rc-error"></span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <aside class="rc-stack" aria-label="Rezervasyon özeti">
+                <section class="rc-panel">
+                    <header class="rc-head">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 8h6m-6 4h6m-6 4h3" /></svg>
+                        <h2>Rezervasyon Özeti</h2>
+                    </header>
+                    <div class="rc-body">
+                        <div class="rc-choice">
+                            <span class="rc-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-7 9 7M5 10v10h14V10M10 20v-6h4v6" /></svg></span>
+                            <div><span class="rc-help">Konaklama</span><strong id="rcHouseName">Konaklama seçilmedi</strong></div>
+                        </div>
+                        <div class="rc-choice">
+                            <span class="rc-choice-icon customer" aria-hidden="true">
+                                <svg id="rcCustomerIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="7" r="3.5" /><path d="M5 20v-2a7 7 0 0 1 14 0v2" /></svg>
+                                <span id="rcCustomerInitials" hidden></span>
+                                <img id="rcCustomerPhoto" alt="" referrerpolicy="no-referrer" hidden />
+                            </span>
+                            <div><span class="rc-help">Müşteri</span><strong id="rcCustomerName">Müşteri seçilmedi</strong></div>
+                        </div>
+                        <div class="rc-stay">
+                            <div><span class="rc-help">Giriş</span><strong id="rcInDate">—</strong></div>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6" /></svg>
+                            <div><span class="rc-help">Çıkış</span><strong id="rcOutDate">—</strong></div>
+                        </div>
+                        <div class="rc-breakdown">
+                            <div class="rc-detail"><span>Misafir sayısı</span><strong id="rcGuestSummary">—</strong></div>
+                            <div class="rc-detail"><span>Gece sayısı</span><strong id="rcNights">—</strong></div>
+                            <div class="rc-detail"><span>Gecelik fiyat</span><strong id="rcNightPrice">—</strong></div>
+                            <div class="rc-separator"></div>
+                            <div class="rc-status-line"><span>Rezervasyon</span><span id="rcStatusBadge" class="rc-badge pending">Beklemede</span></div>
+                            <div class="rc-status-line"><span>Ödeme</span><span id="rcPaymentBadge" class="rc-badge unpaid">Ödenmedi</span></div>
+                        </div>
+                        <div class="rc-total" aria-live="polite">
+                            <div><span class="rc-total-label">Toplam tutar</span></div>
+                            <strong id="rcTotalPrice">— CHF</strong>
+                        </div>
+                        <p id="rcPriceHint" class="rc-help">Aynı konaklama için rezervasyondaki eski gecelik fiyat korunur.</p>
+                    </div>
+                    <div class="rc-actions">
+                        <a asp-controller="Reservation" asp-action="ReservationList" class="rc-btn">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg> Vazgeç
+                        </a>
+                        <button type="submit" class="rc-btn save" id="rcSave">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h14l2 2v14H4zM8 4v6h8V4M8 20v-6h8v6" /></svg> Değişiklikleri Kaydet
+                        </button>
+                    </div>
+                </section>
+            </aside>
+        </div>
+
+        @* Yalnızca önizleme için; fiyat ve kapasite post edilmez. Kesin hesap Service tarafındadır. *@
+        <div id="rcHouseData" hidden aria-hidden="true">
+            @foreach (var house in houseDetails)
+            {
+                <span data-house-id="@house.HouseId" data-price="@house.PricePerNight.ToString(CultureInfo.InvariantCulture)" data-capacity="@house.GuestCapacity"></span>
+            }
+        </div>
+        <div id="rcCustomerData" hidden aria-hidden="true">
+            @foreach (var customerDetail in customerDetails)
+            {
+                <span data-customer-id="@customerDetail.AppUserId" data-photo="@customerDetail.ProfileImageUrl"></span>
+            }
+        </div>
+    </form>
+</div>
+
+<script>
+    (function () {
+        var form = document.getElementById('rcForm');
+        if (!form) return;
+        var byId = function (id) { return document.getElementById(id); };
+        var house = byId('HouseId');
+        var customer = byId('AppUserId');
+        var checkIn = byId('CheckInDate');
+        var checkOut = byId('CheckOutDate');
+        var guests = byId('GuestCount');
+        var status = byId('ReservationStatus');
+        var payment = byId('PaymentStatus');
+        var customerData = new Map();
+        form.querySelectorAll('[data-customer-id]').forEach(function (node) {
+            customerData.set(node.dataset.customerId, node.dataset.photo || '');
+        });
+        var customerPhoto = byId('rcCustomerPhoto');
+        var customerInitials = byId('rcCustomerInitials');
+        var customerIcon = byId('rcCustomerIcon');
+        var currentPhotoSelection = null;
+        var photoRequest = 0;
+        var houseData = new Map();
+        form.querySelectorAll('[data-house-id]').forEach(function (node) {
+            houseData.set(node.dataset.houseId, {
+                price: Number(node.dataset.price),
+                capacity: Number(node.dataset.capacity)
+            });
+        });
+        var moneyFormat = new Intl.NumberFormat('tr-TR', { minimumFractionDigits:2, maximumFractionDigits:2 });
+        function selectedText(select, fallback) {
+            return select.value && select.selectedOptions.length ? select.selectedOptions[0].textContent.trim() : fallback;
+        }
+        function dateText(value) {
+            return value ? value.split('-').reverse().join('.') : '—';
+        }
+        function money(value) { return moneyFormat.format(value) + ' CHF'; }
+        function setBadge(el, select) {
+            el.textContent = selectedText(select, '—');
+            el.className = 'rc-badge ' + (select.value || '').toLowerCase();
+        }
+        function updateCustomerPhoto() {
+            if (currentPhotoSelection === customer.value) return;
+            currentPhotoSelection = customer.value;
+            var request = ++photoRequest;
+            var name = selectedText(customer, '');
+            customerInitials.textContent = name.split(/\s+/).filter(Boolean).slice(0, 2).map(function (part) {
+                return Array.from(part)[0].toLocaleUpperCase('tr-TR');
+            }).join('');
+            customerIcon.hidden = !!customerInitials.textContent;
+            customerInitials.hidden = !customerInitials.textContent;
+            customerPhoto.hidden = true;
+            customerPhoto.removeAttribute('src');
+            var raw = customerData.get(customer.value);
+            if (!raw) return;
+            var url;
+            try {
+                url = new URL(raw, document.baseURI);
+                if (url.protocol !== 'https:' && url.protocol !== 'http:') return;
+            } catch (_) { return; }
+            customerPhoto.onload = function () {
+                if (request !== photoRequest) return;
+                customerPhoto.hidden = false;
+                customerIcon.hidden = true;
+                customerInitials.hidden = true;
+            };
+            customerPhoto.onerror = function () {
+                if (request !== photoRequest) return;
+                customerPhoto.hidden = true;
+                customerIcon.hidden = !!customerInitials.textContent;
+                customerInitials.hidden = !customerInitials.textContent;
+            };
+            customerPhoto.src = url.href;
+        }
+        function refresh() {
+            byId('rcHouseName').textContent = selectedText(house, 'Konaklama seçilmedi');
+            byId('rcCustomerName').textContent = selectedText(customer, 'Müşteri seçilmedi');
+            updateCustomerPhoto();
+            byId('rcInDate').textContent = dateText(checkIn.value);
+            byId('rcOutDate').textContent = dateText(checkOut.value);
+            setBadge(byId('rcStatusBadge'), status);
+            setBadge(byId('rcPaymentBadge'), payment);
+
+            var days = (checkOut.valueAsNumber - checkIn.valueAsNumber) / 86400000;
+            var validDates = Number.isFinite(days) && days > 0;
+            var dateError = !!checkIn.value && !!checkOut.value && !validDates;
+            checkOut.setCustomValidity(dateError ? 'Çıkış tarihi giriş tarihinden sonra olmalıdır.' : '');
+            byId('rcDateError').hidden = !dateError;
+            byId('rcNights').textContent = validDates ? days + ' gece' : '—';
+
+            var info = houseData.get(house.value);
+            var guestCount = guests.valueAsNumber;
+            var hasCapacity = info && Number.isFinite(info.capacity);
+            if (hasCapacity) guests.max = String(info.capacity);
+            else guests.removeAttribute('max');
+            byId('rcCapacity').textContent = hasCapacity ? 'Konaklama kapasitesi: En fazla ' + info.capacity + ' kişi' : (house.value ? 'Kapasite kaydedilirken kontrol edilir.' : 'Konaklama seçildiğinde kapasite bilgisi gösterilir.');
+            var invalidGuests = guests.value !== '' && (!Number.isInteger(guestCount) || guestCount < 1 || (hasCapacity && guestCount > info.capacity));
+            guests.setCustomValidity(invalidGuests ? 'Misafir sayısı konaklama kapasitesine uygun değil.' : '');
+            byId('rcGuestError').hidden = !invalidGuests;
+            byId('rcGuestSummary').textContent = Number.isInteger(guestCount) && guestCount > 0 ? guestCount + ' kişi' : '—';
+
+            var sameHouse = !!house.value && house.value === form.dataset.originalHouse;
+            var price = sameHouse ? Number(form.dataset.originalPrice) : (info ? info.price : NaN);
+            var hasPrice = Number.isFinite(price) && price >= 0;
+            byId('rcNightPrice').textContent = hasPrice ? money(price) : '—';
+            byId('rcTotalPrice').textContent = hasPrice && validDates ? money(days * price) : '— CHF';
+            byId('rcPriceHint').textContent = sameHouse ? 'Aynı konaklama için rezervasyondaki eski gecelik fiyat korunur.' : (hasPrice ? 'Yeni konaklamanın güncel fiyatı kullanılır.' : 'Fiyat güncelleme sırasında hesaplanacaktır.');
+            byId('rcSave').disabled = house.options.length <= 1 || customer.options.length <= 1;
+        }
+        [house, customer, checkIn, checkOut, guests, status, payment].forEach(function (input) {
+            input.addEventListener('input', refresh);
+            input.addEventListener('change', refresh);
+        });
+        refresh();
+    })();
+</script>

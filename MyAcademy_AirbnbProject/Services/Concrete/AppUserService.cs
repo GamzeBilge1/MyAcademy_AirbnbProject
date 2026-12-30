@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
 using MyAcademy_AirbnbProject.Dtos.AppUserDtos;
+using MyAcademy_AirbnbProject.Dtos.CityDtos;
 using MyAcademy_AirbnbProject.Entities;
 using MyAcademy_AirbnbProject.Services.Abstract;
 using MyAcademy_AirbnbProject.Settings;
@@ -28,6 +29,32 @@ namespace MyAcademy_AirbnbProject.Services.Concrete
         {
             var value = _mapper.Map<AppUser>(createAppUserDto);
             await _appUserCollection.InsertOneAsync(value);
+        }
+
+        public async Task DeleteAppUserAsync(string id)
+        {
+            await _appUserCollection.DeleteOneAsync(x => x.AppUserId == id);
+        }
+
+        public async Task<GetByIdAppUserDto> GetByIdAppUserAsync(string id)
+        {
+            var value = await _appUserCollection.Find(x => x.AppUserId == id).FirstOrDefaultAsync();
+            return _mapper.Map<GetByIdAppUserDto>(value);
+        }
+
+        public async Task UpdateAppUserAsync(UpdateAppUserDto updateAppUserDto)
+        {
+            var existingUser = await _appUserCollection.Find(x => x.AppUserId == updateAppUserDto.AppUserId).FirstOrDefaultAsync();
+
+            var value = _mapper.Map<AppUser>(updateAppUserDto);
+            value.CreatedDate = existingUser.CreatedDate;
+
+            await _appUserCollection.ReplaceOneAsync(x => x.AppUserId == updateAppUserDto.AppUserId, value);
+        }
+        public async Task<List<ResultAppUserDto>> GetAllAppUsersAsync()
+        {
+            var values = await _appUserCollection.Find(x => true).ToListAsync();
+            return _mapper.Map<List<ResultAppUserDto>>(values);
         }
     }
 }

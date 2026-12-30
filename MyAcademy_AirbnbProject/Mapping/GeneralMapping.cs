@@ -5,6 +5,7 @@ using MyAcademy_AirbnbProject.Dtos.CategoryDtos;
 using MyAcademy_AirbnbProject.Dtos.CityDtos;
 using MyAcademy_AirbnbProject.Dtos.District;
 using MyAcademy_AirbnbProject.Dtos.HouseDtos;
+using MyAcademy_AirbnbProject.Dtos.ReservationDtos;
 using MyAcademy_AirbnbProject.Dtos.ReviewDtos;
 using MyAcademy_AirbnbProject.Entities;
 
@@ -29,9 +30,12 @@ namespace MyAcademy_AirbnbProject.Mapping
             CreateMap<Review, UpdateReviewDto>().ReverseMap();
             CreateMap<Review, ResultReviewDto>().ReverseMap();
             CreateMap<Review, GetByIdReviewDto>().ReverseMap();
+            CreateMap<Review, ResultReviewWithAppUsersDto>().ForMember(x => x.FirstName, opt => opt.Ignore()).ForMember(x => x.LastName, opt => opt.Ignore());
 
             CreateMap<AppUser, CreateAppUserDto>().ReverseMap();
-            CreateMap<Review, ResultReviewWithAppUsersDto>().ForMember(x => x.FirstName, opt => opt.Ignore()).ForMember(x => x.LastName, opt => opt.Ignore());
+            CreateMap<AppUser, UpdateAppUserDto>().ReverseMap();
+            CreateMap<AppUser, GetByIdAppUserDto>().ReverseMap();
+            CreateMap<AppUser, ResultAppUserDto>().ForMember(x => x.ReservationCount, opt => opt.Ignore()).ForMember(x => x.TotalSpent, opt => opt.Ignore()).ForMember(x => x.LastStayDate, opt => opt.Ignore()).ForMember(x => x.IsVip, opt => opt.Ignore()).ReverseMap();
 
             CreateMap<District, ResultDistrictDto>().ReverseMap();
             CreateMap<District, CreateDistrictDto>().ReverseMap();
@@ -48,6 +52,11 @@ namespace MyAcademy_AirbnbProject.Mapping
             CreateMap<Amenity, UpdateAmenityDto>().ReverseMap();
             CreateMap<Amenity, ResultAmenityDto>().ReverseMap();
             CreateMap<Amenity, GetByIdAmenityDto>().ReverseMap();
+
+            CreateMap<Reservation, CreateReservationDto>().ReverseMap();
+            CreateMap<Reservation, UpdateReservationDto>().ReverseMap();
+            CreateMap<Reservation, GetByIdReservationDto>().ReverseMap();
+            CreateMap<Reservation, ResultReservationDto>().ForMember(x => x.HouseTitle, opt => opt.Ignore()).ForMember(x => x.FirstName, opt => opt.Ignore()).ForMember(x => x.LastName, opt => opt.Ignore()).ForMember(x => x.NightCount, opt => opt.Ignore()).ReverseMap();
         }
     }
 }

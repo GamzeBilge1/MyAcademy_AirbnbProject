@@ -6,12 +6,13 @@
 
     var houses = Model ?? new List<ResultHouseDto>();
     var activeCount = houses.Count(x => x.IsActive);
+    var featuredCount = houses.Count(x => x.IsActive && x.IsFeatured);
 }
 
 <style>
     .hp-overview {
         display: grid;
-        grid-template-columns: repeat(3,minmax(0,1fr));
+        grid-template-columns: repeat(auto-fit,minmax(min(100%,155px),1fr));
         gap: 14px;
         margin-bottom: 20px;
     }
@@ -343,6 +344,32 @@
         white-space: nowrap;
     }
 
+    .hp-card-tags {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 7px;
+    }
+
+    .hp-featured {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        border-radius: 5px;
+        padding: 4px 8px;
+        font-size: 11.5px;
+        font-weight: 650;
+        background: #F4EBDD;
+        color: #95632E;
+        white-space: nowrap;
+    }
+
+        .hp-featured.is-muted {
+            background: #EEF0F2;
+            color: #68717D;
+        }
+
     .hp-title {
         margin: 0;
         color: var(--text);
@@ -552,6 +579,7 @@
 
     @@media(max-width:650px) {
         .hp-overview {
+            grid-template-columns: repeat(2,minmax(0,1fr));
             gap: 8px;
         }
 
@@ -586,7 +614,7 @@
 <section class="page-head">
     <div>
         <h1>Konaklamalar</h1>
-        <p>Konaklama ilanlarını, fiyatlarını ve yayın durumlarını yönetin.</p>
+        <p>Konaklama ilanlarını, fiyatlarını, yayın ve vitrin durumlarını yönetin.</p>
     </div>
     <div class="page-actions">
         <a asp-controller="House" asp-action="CreateHouse" class="btn btn-accent">
@@ -609,6 +637,10 @@
         <span class="hp-stat-icon is-passive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="8.5" /><path d="M9.5 9v6M14.5 9v6" /></svg></span>
         <div><span class="hp-stat-label">Pasif</span><strong class="hp-stat-value">@(houses.Count - activeCount)</strong></div>
     </div>
+    <div class="hp-stat">
+        <span class="hp-stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></svg></span>
+        <div><span class="hp-stat-label">Vitrinde</span><strong class="hp-stat-value">@featuredCount</strong></div>
+    </div>
 </div>
 
 @if (houses.Any())
@@ -630,6 +662,12 @@
             <option value="active">Aktif</option>
             <option value="passive">Pasif</option>
         </select>
+        <select class="hp-filter" id="houseFeatured" aria-label="Vitrin filtresi">
+            <option value="">Tüm vitrin durumları</option>
+            <option value="featured">Vitrinde</option>
+            <option value="selected-passive">Seçili · Pasif</option>
+            <option value="not-featured">Vitrinde değil</option>
+        </select>
         <span class="hp-count" id="houseCount" aria-live="polite">@houses.Count konaklama</span>
     </div>
 
@@ -649,7 +687,7 @@
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-            <article class="hp-card" data-search="@($"{item.Title} {item.CategoryName} {item.DistrictName} {item.Address}")" data-category="@item.CategoryName" data-status="@(item.IsActive ? "active" : "passive")">
+            <article class="hp-card" data-search="@($"{item.Title} {item.CategoryName} {item.DistrictName} {item.Address}")" data-category="@item.CategoryName" data-status="@(item.IsActive ? "active" : "passive")" data-featured="@(item.IsFeatured ? (item.IsActive ? "featured" : "selected-passive") : "not-featured")">
                 <div class="hp-photo">
                     <div class="hp-placeholder">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6" /></svg>
@@ -683,7 +721,21 @@
                     <span class="hp-status @(item.IsActive ? "on" : "")">@(item.IsActive ? "Aktif" : "Pasif")</span>
                 </div>
                 <div class="hp-body">
-                    <span class="hp-category">@item.CategoryName</span>
+                    <div class="hp-card-tags">
+                        <span class="hp-category">@item.CategoryName</span>
+                        @if (item.IsFeatured && item.IsActive)
+                        {
+                            <span class="hp-featured">★ Vitrinde</span>
+                        }
+                        else if (item.IsFeatured)
+                        {
+                            <span class="hp-featured is-muted" title="Konaklama aktif olduğunda vitrinde gösterilir.">★ Seçili · Pasif</span>
+                        }
+                        else
+                        {
+                            <span class="hp-featured is-muted">Vitrinde değil</span>
+                        }
+                    </div>
                     <div>
                         <h2 class="hp-title">@item.Title</h2>
                         <div class="hp-location">
@@ -787,7 +839,8 @@ else
         var input = document.getElementById("houseSearch");
         var status = document.getElementById("houseStatus");
         var category = document.getElementById("houseCategory");
-        if (!input || !status || !category) return;
+        var featured = document.getElementById("houseFeatured");
+        if (!input || !status || !category || !featured) return;
         var cards = document.querySelectorAll(".hp-card");
         var noMatch = document.getElementById("houseNoMatch");
         var count = document.getElementById("houseCount");
@@ -797,7 +850,8 @@ else
             cards.forEach(function (card) {
                 var show = (!query || normalize(card.dataset.search).includes(query))
                     && (!status.value || card.dataset.status === status.value)
-                    && (!category.value || card.dataset.category === category.value);
+                    && (!category.value || card.dataset.category === category.value)
+                    && (!featured.value || card.dataset.featured === featured.value);
                 card.hidden = !show;
                 if (show) visible++;
             });
@@ -807,5 +861,6 @@ else
         input.addEventListener("input", filter);
         status.addEventListener("change", filter);
         category.addEventListener("change", filter);
+        featured.addEventListener("change", filter);
     })();
 </script>

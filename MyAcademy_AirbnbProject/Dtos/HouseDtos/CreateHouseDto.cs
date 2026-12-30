@@ -38,5 +38,6 @@ namespace MyAcademy_AirbnbProject.Dtos.HouseDtos
         public bool IsActive { get; set; } = true;
 
         public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
+        public bool IsFeatured { get; set; } = false;
     }
 }

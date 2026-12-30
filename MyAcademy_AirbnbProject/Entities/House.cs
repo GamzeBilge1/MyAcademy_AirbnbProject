@@ -43,6 +43,6 @@ namespace MyAcademy_AirbnbProject.Entities
         public bool IsActive { get; set; } = true;
 
         public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
-
+        public bool IsFeatured { get; set; } = false;
     }
 }
