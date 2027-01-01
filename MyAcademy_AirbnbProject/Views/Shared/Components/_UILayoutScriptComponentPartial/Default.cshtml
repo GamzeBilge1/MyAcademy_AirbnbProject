@@ -1,0 +1,78 @@
+﻿<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const nav = document.getElementById("nav");
+        const menuBtn = document.getElementById("menuBtn");
+
+        // Navbar kaydırma efekti
+        window.addEventListener("scroll", function () {
+            nav.classList.toggle("is-scrolled", window.scrollY > 8);
+        });
+
+        // Mobil menü
+        function closeMenu() {
+            document.body.classList.remove("menu-open");
+            menuBtn.setAttribute("aria-expanded", "false");
+            menuBtn.setAttribute("aria-label", "Menüyü aç");
+            menuBtn.innerHTML = '<svg class="icon"><use href="#i-menu"></use></svg>';
+        }
+
+        menuBtn.addEventListener("click", function () {
+            const isOpen = document.body.classList.toggle("menu-open");
+
+            menuBtn.setAttribute("aria-expanded", isOpen);
+            menuBtn.setAttribute("aria-label", isOpen ? "Menüyü kapat" : "Menüyü aç");
+
+            menuBtn.innerHTML = isOpen
+                ? '<svg class="icon"><use href="#i-close"></use></svg>'
+                : '<svg class="icon"><use href="#i-menu"></use></svg>';
+        });
+
+        document.querySelectorAll("#mobileMenu a").forEach(function (link) {
+            link.addEventListener("click", closeMenu);
+        });
+
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape") closeMenu();
+        });
+
+    });
+
+      document.querySelectorAll("#catList .cat").forEach(button => {
+        button.addEventListener("click", function () {
+
+            var categoryId = this.dataset.categoryId;
+
+            document.querySelectorAll("#catList .cat").forEach(x => x.classList.remove("is-active"));
+
+            this.classList.add("is-active");
+
+            document.querySelectorAll("#stayGrid .stay-card").forEach(house => {
+                house.style.display = categoryId === "" || house.dataset.categoryId === categoryId ? "" : "none";
+            });
+
+        });
+    });
+
+     const heroForm = document.getElementById("heroSearchForm");
+
+    if (heroForm) {
+        heroForm.addEventListener("submit", function (event) {
+
+            var checkIn = document.getElementById("qIn").value;
+            var checkOut = document.getElementById("qOut").value;
+            var error = document.getElementById("heroSearchError");
+
+            error.textContent = "";
+
+            if ((checkIn && !checkOut) || (!checkIn && checkOut)) {
+                event.preventDefault();
+                error.textContent = "Lütfen giriş ve çıkış tarihlerini birlikte seçiniz.";
+            }
+            else if (checkIn && checkOut && checkOut <= checkIn) {
+                event.preventDefault();
+                error.textContent = "Çıkış tarihi giriş tarihinden sonra olmalıdır.";
+            }
+        });
+    }
+</script>

@@ -67,7 +67,7 @@
         };
       });
 
-      if (warnings.length) console.warn("[Stayholm] Tablo verisinde kontrol edilmesi gereken satırlar:\n" + warnings.join("\n"));
+      if (warnings.length) console.warn("[Stayora] Tablo verisinde kontrol edilmesi gereken satırlar:\n" + warnings.join("\n"));
       return list;
     }
 
@@ -140,7 +140,7 @@
     /* =====================================================================
        [JS] _AdminSidebar + _AdminTopbar
        ===================================================================== */
-    const SB_KEY = "stayholm.admin.sidebarCollapsed";
+    const SB_KEY = "stayora.admin.sidebarCollapsed";
     const isMobile = () => window.matchMedia("(max-width:900px)").matches;
 
     function setSidebarCollapsed(collapsed, persist = true) {

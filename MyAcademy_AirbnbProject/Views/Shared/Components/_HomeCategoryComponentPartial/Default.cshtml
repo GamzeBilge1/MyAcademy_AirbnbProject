@@ -1,0 +1,39 @@
+﻿@model List<ResultCategoryDto>
+
+<section class="section" id="kategoriler">
+    <div class="container">
+
+        <div class="section-head">
+            <div>
+                <span class="eyebrow">Kategoriler</span>
+                <h2 class="section-title">Konaklama tarzınızı keşfedin</h2>
+            </div>
+        </div>
+
+        <div class="cat-bar">
+            <div class="cat-inner">
+                <div class="cats" id="catList">
+
+                    <button type="button" class="cat is-active" data-category-id="">
+                        <svg class="icon">
+                            <use href="#c-all"></use>
+                        </svg>
+                        <span>Tümü</span>
+                    </button>
+
+                    @foreach (var item in Model)
+                    {
+                        <button type="button" class="cat" data-category-id="@item.CategoryId">
+                            <svg class="icon">
+                                <use href="#c-bungalow"></use>
+                            </svg>
+                            <span>@item.CategoryName</span>
+                        </button>
+                    }
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+</section>

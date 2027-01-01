@@ -1,0 +1,52 @@
+﻿<footer class="footer">
+    <div class="container">
+        <div class="footer-grid">
+
+            <div class="footer-brand">
+                <a asp-controller="Home" asp-action="Index" class="logo">
+                    <svg class="logo-mark">
+                        <use href="#i-logo"></use>
+                    </svg>
+                    stayora
+                </a>
+
+                <p>
+                    Luzern'in tarihi sokaklarından göl manzaralı villalarına,
+                    özenle seçilmiş konaklamaları keşfedin.
+                </p>
+            </div>
+
+            <div class="footer-col">
+                <h4>Keşfet</h4>
+                <ul>
+                    <li><a asp-controller="Home" asp-action="Index" asp-fragment="konaklamalar">Konaklamalar</a></li>
+                    <li><a asp-controller="Home" asp-action="Index" asp-fragment="destinasyonlar">Popüler Bölgeler</a></li>
+                    <li><a asp-controller="Home" asp-action="Index" asp-fragment="koleksiyonlar">Koleksiyonlar</a></li>
+                </ul>
+            </div>
+
+            <div class="footer-col">
+                <h4>Konaklama</h4>
+                <ul>
+                    <li><a asp-controller="Home" asp-action="Index" asp-fragment="populer">En Beğenilenler</a></li>
+                    <li><a asp-controller="Home" asp-action="Index" asp-fragment="yorumlar">Misafir Değerlendirmeleri</a></li>
+                    <li><a asp-controller="Home" asp-action="Index" asp-fragment="sss">Sıkça Sorulan Sorular</a></li>
+                </ul>
+            </div>
+
+            <div class="footer-col">
+                <h4>Kurumsal</h4>
+                <ul>
+                    <li><a asp-controller="Home" asp-action="Index" asp-fragment="neden-stayora">Hakkımızda</a></li>
+                    <li><a asp-controller="Login" asp-action="Index">Yönetici Girişi</a></li>
+                </ul>
+            </div>
+
+        </div>
+
+        <div class="footer-bottom">
+            <span>© @DateTime.Now.Year Stayora. Tüm hakları saklıdır.</span>
+            <span>Luzern, İsviçre</span>
+        </div>
+    </div>
+</footer>

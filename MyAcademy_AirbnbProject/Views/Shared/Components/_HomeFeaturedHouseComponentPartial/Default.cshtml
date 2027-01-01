@@ -1,0 +1,68 @@
+﻿@model List<ResultHouseDto>
+
+<section class="section" id="konaklamalar">
+    <div class="container">
+
+        <div class="section-head">
+            <div>
+                <span class="eyebrow">Öne Çıkanlar</span>
+                <h2 class="section-title">Sizin için seçtiklerimiz</h2>
+                <p class="section-sub">
+                    Luzern'de unutulmaz konaklama deneyimlerini keşfedin.
+                </p>
+            </div>
+        </div>
+
+        <div class="stay-grid" id="stayGrid">
+
+            @foreach (var item in Model)
+            {
+                var image = !string.IsNullOrWhiteSpace(item.ImageUrl) ? item.ImageUrl : item.Images?.FirstOrDefault();
+
+                <article class="stay-card"
+                         data-house-id="@item.HouseId"
+                         data-category-id="@item.CategoryId"
+                         data-district-id="@item.DistrictId">
+
+                    <div class="media">
+                        <div class="media-track">
+                            <div class="media-slide">
+
+                                @if (!string.IsNullOrWhiteSpace(image))
+                                {
+                                    <img class="is-loaded" src="@image" alt="@item.Title" loading="lazy" />
+                                }
+
+                            </div>
+                        </div>
+
+                        <span class="badge">Öne Çıkan</span>
+                    </div>
+
+                    <div class="stay-body">
+
+                        <div class="stay-row">
+                            <h3 class="stay-title">@item.Title</h3>
+                        </div>
+
+                        <p class="stay-loc">
+                            @item.DistrictName, Luzern
+                        </p>
+
+                        <p class="stay-specs">
+                            @item.GuestCapacity misafir · @item.BedroomCount yatak odası
+                        </p>
+
+                        <p class="stay-price">
+                            <strong>@item.PricePerNight.ToString("N2") CHF</strong>
+                            <span>/ gece</span>
+                        </p>
+
+                    </div>
+
+                </article>
+            }
+
+        </div>
+    </div>
+</section>

@@ -39,11 +39,16 @@ namespace MyAcademy_AirbnbProject.Dtos.HouseDtos
         public List<string> Images { get; set; } = new();
 
         public List<string> AmenityIds { get; set; } = new();
+
         public List<string> AmenityNames { get; set; } = new();
 
         public bool IsActive { get; set; }
 
         public DateTime CreatedDate { get; set; }
         public bool IsFeatured { get; set; }
+
+        public double AverageRating { get; set; }
+
+        public int ReviewCount { get; set; }
     }
 }

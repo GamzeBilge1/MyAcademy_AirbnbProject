@@ -1,0 +1,40 @@
+﻿@model List<ResultDistrictDto>
+
+<section class="section" id="destinasyonlar">
+    <div class="container">
+
+        <div class="section-head">
+            <div>
+                <span class="eyebrow">Popüler Bölgeler</span>
+                <h2 class="section-title">Luzern'in bölgelerini keşfedin</h2>
+                <p class="section-sub">
+                    Tarihi merkezden göl kıyısına, size uygun bölgeyi bulun.
+                </p>
+            </div>
+        </div>
+
+        <div class="dest-grid" id="destGrid">
+
+            @foreach (var item in Model)
+            {
+                <a href="#konaklamalar" class="dest-card" data-district-id="@item.DistrictId">
+
+                    <img src="@item.ImageUrl" alt="@item.DistrictName" loading="lazy" />
+
+                    <span class="dest-go">
+                        <svg class="icon icon-sm">
+                            <use href="#i-arrow-up-right"></use>
+                        </svg>
+                    </span>
+
+                    <span class="dest-info">
+                        <strong>@item.DistrictName</strong>
+                        <span>@item.HouseCount konaklama</span>
+                    </span>
+
+                </a>
+            }
+
+        </div>
+    </div>
+</section>

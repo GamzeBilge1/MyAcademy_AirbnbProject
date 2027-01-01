@@ -1,0 +1,26 @@
+﻿@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    @await Component.InvokeAsync("_UILayoutHeadComponentPartial")
+    @await Component.InvokeAsync("_UILayoutStyleComponentPartial")
+</head>
+<body>
+
+    @await Component.InvokeAsync("_UILayoutNavbarComponentPartial")
+
+    <main>
+        @RenderBody()
+    </main>
+
+    @await Component.InvokeAsync("_UILayoutFooterComponentPartial")
+
+    @await Component.InvokeAsync("_UILayoutScriptComponentPartial")
+
+    @await RenderSectionAsync("Scripts", required: false)
+
+</body>
+</html>

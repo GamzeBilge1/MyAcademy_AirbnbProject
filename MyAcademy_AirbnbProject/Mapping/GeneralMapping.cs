@@ -43,7 +43,7 @@ namespace MyAcademy_AirbnbProject.Mapping
             CreateMap<District, UpdateDistrictDto>().ReverseMap();
             CreateMap<District, GetByIdDistrictDto>().ReverseMap();
 
-            CreateMap<House, ResultHouseDto>().ForMember(x => x.CategoryName, opt => opt.Ignore()) .ForMember(x => x.DistrictName, opt => opt.Ignore()).ForMember(x => x.AmenityNames, opt => opt.Ignore()).ReverseMap();
+            CreateMap<House, ResultHouseDto>().ForMember(x => x.CategoryName, opt => opt.Ignore()).ForMember(x => x.DistrictName, opt => opt.Ignore()).ForMember(x => x.AmenityNames, opt => opt.Ignore()).ForMember(x => x.AverageRating, opt => opt.Ignore()).ForMember(x => x.ReviewCount, opt => opt.Ignore()).ReverseMap();
 
             CreateMap<House, CreateHouseDto>().ReverseMap();
             CreateMap<House, UpdateHouseDto>().ReverseMap();

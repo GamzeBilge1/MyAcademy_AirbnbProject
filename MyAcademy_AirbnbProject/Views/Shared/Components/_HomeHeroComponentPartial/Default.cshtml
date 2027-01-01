@@ -1,0 +1,75 @@
+﻿@model List<ResultDistrictDto>
+
+<section class="hero">
+    <div class="container">
+        <div class="hero-media">
+
+            <img src="~/lib/img/login-background.png"
+                 alt="Luzern manzarası"
+                 fetchpriority="high" />
+
+            <div class="hero-content">
+
+                <span class="hero-kicker">
+                    <span class="dot"></span>
+                    Luzern'in en özel konaklama deneyimleri
+                </span>
+
+                <h1>Bir sonraki hikâyeniz <em>burada</em> başlıyor.</h1>
+
+                <p class="lead">
+                    Tarihi şehir sokaklarından göl kıyısındaki evlere,
+                    size özel konaklama deneyimlerini keşfedin.
+                </p>
+
+            </div>
+        </div>
+    </div>
+
+    <div class="search-wrap">
+
+        <form class="search" id="heroSearchForm" asp-controller="Accommodation" asp-action="Index" method="get">
+           
+            <div class="field field-where">
+
+                <label for="qWhere">Nereye?</label>
+
+                <select id="qWhere" name="DistrictId">
+                    <option value="">Tüm bölgeler</option>
+
+                    @foreach (var item in Model)
+                    {
+                        <option value="@item.DistrictId">
+                            @item.DistrictName
+                        </option>
+                    }
+
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="qIn">Giriş tarihi</label>
+                <input id="qIn" name="CheckInDate" type="date" />
+            </div>
+
+            <div class="field">
+                <label for="qOut">Çıkış tarihi</label>
+                <input id="qOut" name="CheckOutDate" type="date" />
+            </div>
+
+            <div class="field">
+                <label for="guestCount">Misafirler</label>
+                <input id="guestCount" name="GuestCount" type="number" min="1" placeholder="Misafir sayısı" />
+            </div>
+
+            <button class="search-btn" type="submit">
+                <svg class="icon">
+                    <use href="#i-search"></use>
+                </svg>
+                Konaklama Ara
+            </button>
+
+        </form>
+        <p class="search-error" id="heroSearchError" role="alert"></p>
+    </div>
+</section>

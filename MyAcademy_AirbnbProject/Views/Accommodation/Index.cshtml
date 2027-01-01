@@ -1,0 +1,826 @@
+﻿@using System.Globalization
+@using Microsoft.AspNetCore.Mvc.Rendering
+@using MyAcademy_AirbnbProject.Dtos.HouseDtos
+@model List<ResultHouseDto>
+
+@{
+    Layout = "~/Views/UILayout/Index.cshtml";
+
+    var filter = ViewBag.Filter as FilterHouseDto ?? new FilterHouseDto();
+    var districts = (ViewBag.Districts as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>()).ToList();
+    var categories = (ViewBag.Categories as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>()).ToList();
+    var amenities = (ViewBag.Amenities as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>()).ToList();
+    var selectedAmenityIds = filter.AmenityIds ?? new List<string>();
+    var selectedDistrict = districts.FirstOrDefault(x => x.Value == filter.DistrictId)?.Text ?? "Tüm bölgeler";
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
+    var nights = filter.CheckInDate.HasValue && filter.CheckOutDate.HasValue
+        ? Math.Max(0, (filter.CheckOutDate.Value.Date - filter.CheckInDate.Value.Date).Days) : 0;
+    var dateLabel = nights > 0
+        ? $"{filter.CheckInDate.Value.ToString("dd MMM", tr)} – {filter.CheckOutDate.Value.ToString("dd MMM", tr)}"
+        : "Tarih seçilmedi";
+    var guestLabel = filter.GuestCount.HasValue ? $"{filter.GuestCount} misafir" : "Tüm kapasiteler";
+    var filterCount = (string.IsNullOrWhiteSpace(filter.CategoryId) ? 0 : 1)
+        + (filter.MinPrice.HasValue || filter.MaxPrice.HasValue ? 1 : 0)
+        + (filter.MinRating.HasValue ? 1 : 0)
+        + selectedAmenityIds.Count;
+}
+
+<style>
+    .ac-page {
+        --ac-ink: #16202A;
+        --ac-muted: #687078;
+        --ac-accent: #95602D;
+        --ac-line: #deddd8;
+        background: #faf9f6;
+        color: var(--ac-ink);
+        padding: 42px 0 76px;
+    }
+
+        .ac-page * {
+            box-sizing: border-box;
+        }
+
+        .ac-page .ac-container {
+            width: min(100% - 96px, 1520px);
+            margin: 0 auto;
+        }
+
+    .ac-breadcrumb {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 13px;
+        margin: 0 0 18px;
+        color: var(--ac-muted);
+    }
+
+        .ac-breadcrumb a {
+            color: var(--ac-accent);
+        }
+
+    .ac-title {
+        font-family: "Instrument Serif", Georgia, serif;
+        font-weight: 400;
+        font-size: clamp(42px, 4.3vw, 66px);
+        line-height: 1.05;
+        letter-spacing: -.02em;
+        margin: 0 0 24px;
+    }
+
+    .ac-summary {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        padding: 13px 16px;
+        min-height: 65px;
+        background: #fff;
+        border: 1px solid var(--ac-line);
+        border-radius: 12px;
+    }
+
+    .ac-summary-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 14px;
+        white-space: nowrap;
+    }
+
+        .ac-summary-item + .ac-summary-item {
+            border-left: 1px solid var(--ac-line);
+            padding-left: 22px;
+        }
+
+        .ac-summary-item .icon {
+            color: var(--ac-accent);
+            width: 20px;
+            height: 20px;
+            flex: 0 0 auto;
+        }
+
+    .ac-summary .ac-edit {
+        margin-left: auto;
+        color: var(--ac-accent);
+        border-color: #c7a984;
+    }
+
+    .ac-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 0 15px;
+        min-height: 42px;
+        border: 1px solid #c9c8c4;
+        border-radius: 9px;
+        font-size: 13px;
+        font-weight: 550;
+        color: var(--ac-ink);
+        background: #fff;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+        .ac-button:hover {
+            background: #f3eee7;
+        }
+
+        .ac-button .icon {
+            width: 18px;
+            height: 18px;
+        }
+
+    .ac-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        margin: 24px 0 25px;
+    }
+
+    .ac-count {
+        font-size: 16px;
+        font-weight: 550;
+    }
+
+    .ac-actions {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+    }
+
+    .ac-sort {
+        min-width: 160px;
+        min-height: 42px;
+        padding: 0 13px;
+        font-size: 13px;
+        border: 1px solid #c9c8c4;
+        border-radius: 9px;
+        background: #fff;
+        color: var(--ac-ink);
+        cursor: pointer;
+    }
+
+    .ac-filter-count {
+        min-width: 19px;
+        height: 19px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: var(--ac-accent);
+        color: #fff;
+        font-size: 10px;
+    }
+
+    .ac-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 32px 17px;
+        align-items: start;
+    }
+
+    .ac-card {
+        min-width: 0;
+    }
+
+    .ac-photo {
+        position: relative;
+        display: grid;
+        place-items: center;
+        aspect-ratio: 1.45;
+        border-radius: 12px;
+        overflow: hidden;
+        background: #ebe8e1;
+        color: var(--ac-muted);
+    }
+
+        .ac-photo img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform .35s ease;
+        }
+
+    .ac-card:hover .ac-photo img {
+        transform: scale(1.035);
+    }
+
+    .ac-photo img[hidden] {
+        display: none;
+    }
+
+    .ac-placeholder {
+        font-size: 12px;
+        display: grid;
+        justify-items: center;
+        gap: 6px;
+    }
+
+        .ac-placeholder .icon {
+            width: 25px;
+            height: 25px;
+        }
+
+    .ac-featured {
+        position: absolute;
+        z-index: 1;
+        left: 11px;
+        top: 11px;
+        border-radius: 7px;
+        padding: 6px 9px;
+        font-size: 11px;
+        font-weight: 600;
+        background: #fff;
+        color: #785028;
+    }
+
+    .ac-card-body {
+        padding: 11px 1px 0;
+    }
+
+    .ac-meta {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        color: var(--ac-muted);
+        font-size: 12px;
+    }
+
+    .ac-category {
+        color: var(--ac-accent);
+        font-weight: 550;
+    }
+
+    .ac-card-title {
+        color: var(--ac-ink);
+        font-family: "Instrument Serif", Georgia, serif;
+        font-weight: 400;
+        font-size: 24px;
+        line-height: 1.1;
+        margin: 6px 0 8px;
+        overflow-wrap: anywhere;
+    }
+
+    .ac-rating {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 13px;
+        min-height: 20px;
+    }
+
+        .ac-rating .icon {
+            width: 14px;
+            height: 14px;
+            fill: var(--ac-accent);
+            stroke: var(--ac-accent);
+        }
+
+        .ac-rating strong, .ac-price strong {
+            color: var(--ac-accent);
+        }
+
+    .ac-muted {
+        color: var(--ac-muted);
+    }
+
+    .ac-specs {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        font-size: 12px;
+        color: var(--ac-muted);
+        margin: 9px 0 12px;
+    }
+
+        .ac-specs span {
+            display: inline-flex;
+            gap: 4px;
+            align-items: center;
+        }
+
+        .ac-specs .icon {
+            width: 15px;
+            height: 15px;
+        }
+
+    .ac-price {
+        display: flex;
+        align-items: baseline;
+        gap: 5px;
+        font-size: 13px;
+    }
+
+        .ac-price strong {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+    .ac-total {
+        color: var(--ac-muted);
+        font-size: 12px;
+        margin: 4px 0 0;
+    }
+
+    .ac-empty {
+        padding: 65px 24px;
+        border: 1px solid var(--ac-line);
+        border-radius: 13px;
+        background: white;
+        text-align: center;
+        display: grid;
+        justify-items: center;
+        gap: 10px;
+    }
+
+        .ac-empty > .icon {
+            width: 33px;
+            height: 33px;
+            color: var(--ac-accent);
+        }
+
+        .ac-empty h2 {
+            font-size: 21px;
+        }
+
+        .ac-empty p {
+            font-size: 14px;
+            color: var(--ac-muted);
+        }
+
+    .ac-dialog {
+        width: min(510px, calc(100% - 30px));
+        max-height: 87vh;
+        padding: 0;
+        border: 1px solid var(--ac-line);
+        border-radius: 16px;
+        margin: auto;
+        background: #fff;
+        color: var(--ac-ink);
+        box-shadow: 0 20px 80px #16202a24;
+        overflow: auto;
+    }
+
+        .ac-dialog::backdrop {
+            background: #16202a66;
+        }
+
+    .ac-dialog-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        padding: 21px 24px;
+        border-bottom: 1px solid var(--ac-line);
+    }
+
+        .ac-dialog-head h2 {
+            font-size: 19px;
+            font-weight: 650;
+        }
+
+    .ac-close {
+        width: 34px;
+        height: 34px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: #f3f2ef;
+        cursor: pointer;
+    }
+
+        .ac-close .icon {
+            width: 17px;
+            height: 17px;
+        }
+
+    .ac-dialog-content {
+        padding: 20px 24px;
+    }
+
+    .ac-panel[hidden] {
+        display: none;
+    }
+
+    .ac-field {
+        margin-bottom: 16px;
+    }
+
+        .ac-field label, .ac-legend {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+    .ac-input {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        height: 43px;
+        padding: 0 11px;
+        border: 1px solid var(--ac-line);
+        border-radius: 8px;
+        background: #fff;
+        color: var(--ac-ink);
+        font: inherit;
+        font-size: 13px;
+    }
+
+        .ac-input:focus {
+            outline: 2px solid #d9bd9b;
+            outline-offset: 1px;
+        }
+
+    .ac-pair {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .ac-checks {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 13px 10px;
+    }
+
+    .ac-check {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        cursor: pointer;
+    }
+
+        .ac-check input {
+            accent-color: var(--ac-accent);
+            width: 15px;
+            height: 15px;
+            flex-shrink: 0;
+        }
+
+    .ac-dialog-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px 24px;
+        border-top: 1px solid var(--ac-line);
+        gap: 15px;
+    }
+
+    .ac-apply {
+        border: 0;
+        border-radius: 9px;
+        padding: 12px 20px;
+        background: var(--ac-accent);
+        color: white;
+        font-weight: 600;
+        font-size: 13px;
+        cursor: pointer;
+    }
+
+    .ac-clear {
+        color: var(--ac-accent);
+        font-size: 13px;
+        text-decoration: underline;
+        cursor: pointer;
+    }
+
+    .ac-validation {
+        color: #a53d30;
+        font-size: 13px;
+        margin: 0 24px 14px;
+    }
+
+        .ac-validation:empty {
+            display: none;
+        }
+
+    @@media (max-width: 1200px) {
+        .ac-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .ac-page .ac-container {
+            width: calc(100% - 56px);
+        }
+    }
+
+    @@media (max-width: 900px) {
+        .ac-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .ac-summary {
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .ac-summary-item + .ac-summary-item {
+            padding-left: 12px;
+        }
+    }
+
+    @@media (max-width: 560px) {
+        .ac-page {
+            padding: 26px 0 48px;
+        }
+
+            .ac-page .ac-container {
+                width: calc(100% - 32px);
+            }
+
+        .ac-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .ac-toolbar {
+            flex-wrap: wrap;
+        }
+
+        .ac-actions {
+            width: 100%;
+            justify-content: space-between;
+        }
+
+        .ac-summary-item + .ac-summary-item {
+            border-left: none;
+            padding-left: 0;
+        }
+
+        .ac-summary .ac-edit {
+            margin-left: 0;
+        }
+
+        .ac-summary-item {
+            font-size: 13px;
+        }
+
+        .ac-dialog-content, .ac-dialog-head, .ac-dialog-footer {
+            padding-left: 16px;
+            padding-right: 16px;
+        }
+    }
+</style>
+
+<section class="ac-page">
+    <div class="ac-container">
+        <nav class="ac-breadcrumb" aria-label="Sayfa konumu">
+            <a asp-controller="Home" asp-action="Index">Ana sayfa</a><span>/</span><span>Konaklamalar</span>
+        </nav>
+
+        <h1 class="ac-title">Luzern'de konaklamalar</h1>
+
+        <div class="ac-summary">
+            <span class="ac-summary-item"><svg class="icon"><use href="#i-pin"></use></svg>@selectedDistrict</span>
+            <span class="ac-summary-item"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="2" /><path d="M8 3v4M16 3v4M4 10h16" /></svg>@dateLabel</span>
+            <span class="ac-summary-item"><svg class="icon"><use href="#i-users"></use></svg>@guestLabel</span>
+            <button type="button" class="ac-button ac-edit" id="acEditSearch">Aramayı değiştir</button>
+        </div>
+
+        <div class="ac-toolbar">
+            <p class="ac-count">@Model.Count konaklama bulundu</p>
+            <div class="ac-actions">
+                <button class="ac-button" type="button" id="acOpenFilters">
+                    <svg class="icon"><use href="#i-sliders"></use></svg> Filtreler
+                    @if (filterCount > 0)
+                    {
+                        <span class="ac-filter-count">@filterCount</span>
+                    }
+                </button>
+                <select class="ac-sort" form="acFilter" id="acSort" name="SortBy" aria-label="Sıralama">
+                    <option value="">Önerilen</option>
+                    <option value="priceAsc" selected="@(filter.SortBy == "priceAsc" ? "selected" : null)">En düşük fiyat</option>
+                    <option value="priceDesc" selected="@(filter.SortBy == "priceDesc" ? "selected" : null)">En yüksek fiyat</option>
+                    <option value="rating" selected="@(filter.SortBy == "rating" ? "selected" : null)">En yüksek puan</option>
+                    <option value="newest" selected="@(filter.SortBy == "newest" ? "selected" : null)">En yeni</option>
+                </select>
+            </div>
+        </div>
+
+        @if (Model.Any())
+        {
+            <div class="ac-grid">
+                @foreach (var item in Model)
+                {
+                    var image = !string.IsNullOrWhiteSpace(item.ImageUrl) ? item.ImageUrl : item.Images?.FirstOrDefault();
+                    var district = districts.FirstOrDefault(x => x.Value == item.DistrictId)?.Text ?? item.DistrictName ?? "Bölge belirtilmedi";
+                    var category = categories.FirstOrDefault(x => x.Value == item.CategoryId)?.Text ?? item.CategoryName ?? "";
+
+                    <article class="ac-card">
+                        <div class="ac-photo">
+                            <div class="ac-placeholder"><svg class="icon"><use href="#i-image"></use></svg>Görsel yok</div>
+                            @if (!string.IsNullOrWhiteSpace(image))
+                            {
+                                <img src="@image" alt="@item.Title" loading="lazy" onerror="this.hidden = true" />
+                            }
+                            @if (item.IsFeatured)
+                            {
+                                <span class="ac-featured">Öne çıkan</span>
+                            }
+                        </div>
+                        <div class="ac-card-body">
+                            <div class="ac-meta">
+                                @if (!string.IsNullOrWhiteSpace(category))
+                                {
+                                    <span class="ac-category">@category</span>
+
+                                    <span>·</span>
+                                }
+                                <span>Luzern, @district</span>
+                            </div>
+                            <h2 class="ac-card-title">@item.Title</h2>
+                            @if (item.ReviewCount > 0)
+                            {
+                                <div class="ac-rating"><svg class="icon"><use href="#i-star"></use></svg><strong>@item.AverageRating.ToString("0.0", tr)</strong><span> (@item.ReviewCount yorum)</span></div>
+                            }
+                            else
+                            {
+                                <div class="ac-rating ac-muted">Henüz puan yok</div>
+                            }
+                            <div class="ac-specs">
+                                <span><svg class="icon"><use href="#i-users"></use></svg>@item.GuestCapacity misafir</span>
+                                <span><svg class="icon"><use href="#i-bed"></use></svg>@item.BedroomCount oda</span>
+                                <span><svg class="icon"><use href="#i-bath"></use></svg>@item.BathroomCount banyo</span>
+                            </div>
+                            <div class="ac-price"><strong>@item.PricePerNight.ToString("N2", tr) CHF</strong><span>/ gece</span></div>
+                            @if (nights > 0)
+                            {
+                                <p class="ac-total">@nights gece toplam @((item.PricePerNight * nights).ToString("N2", tr)) CHF</p>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="ac-empty">
+                <svg class="icon"><use href="#i-search"></use></svg>
+                <h2>Uygun konaklama bulunamadı</h2>
+                <p>Arama kriterlerini değiştirerek tekrar deneyebilirsiniz.</p>
+                <a asp-controller="Accommodation" asp-action="Index" class="ac-button">Tüm konaklamaları göster</a>
+            </div>
+        }
+    </div>
+
+    <dialog class="ac-dialog" id="acDialog" aria-labelledby="acDialogTitle">
+        <div class="ac-dialog-head">
+            <h2 id="acDialogTitle">Filtreler</h2>
+            <button type="button" class="ac-close" id="acClose" aria-label="Kapat"><svg class="icon"><use href="#i-close"></use></svg></button>
+        </div>
+
+        <form id="acFilter" asp-controller="Accommodation" asp-action="Index" method="get">
+            <div class="ac-dialog-content">
+                <div class="ac-panel" id="acSearchPanel" hidden>
+                    <div class="ac-field">
+                        <label for="acDistrict">Bölge</label>
+                        <select class="ac-input" id="acDistrict" name="DistrictId">
+                            <option value="">Tüm bölgeler</option>
+                            @foreach (var item in districts)
+                            {
+                                <option value="@item.Value" selected="@(filter.DistrictId == item.Value ? "selected" : null)">@item.Text</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="ac-pair">
+                        <div class="ac-field">
+                            <label for="acIn">Giriş tarihi</label>
+                            <input class="ac-input" name="CheckInDate" id="acIn" type="date" value="@(filter.CheckInDate?.ToString("yyyy-MM-dd"))" />
+                        </div>
+                        <div class="ac-field">
+                            <label for="acOut">Çıkış tarihi</label>
+                            <input class="ac-input" name="CheckOutDate" id="acOut" type="date" value="@(filter.CheckOutDate?.ToString("yyyy-MM-dd"))" />
+                        </div>
+                    </div>
+                    <div class="ac-field">
+                        <label for="acGuests">Misafir sayısı</label>
+                        <input class="ac-input" id="acGuests" name="GuestCount" type="number" min="1" value="@filter.GuestCount" placeholder="Fark etmez" />
+                    </div>
+                </div>
+
+                <div class="ac-panel" id="acExtraPanel">
+                    <div class="ac-field">
+                        <label for="acCategory">Kategori</label>
+                        <select id="acCategory" name="CategoryId" class="ac-input">
+                            <option value="">Tüm kategoriler</option>
+                            @foreach (var item in categories)
+                            {
+                                <option value="@item.Value" selected="@(filter.CategoryId == item.Value ? "selected" : null)">@item.Text</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="ac-field">
+                        <span class="ac-legend">Gecelik fiyat (CHF)</span>
+                        <div class="ac-pair">
+                            <input class="ac-input" type="number" min="0" step="0.01" name="MinPrice" value="@(filter.MinPrice?.ToString(CultureInfo.InvariantCulture))" placeholder="En düşük" aria-label="En düşük fiyat" />
+                            <input class="ac-input" type="number" min="0" step="0.01" name="MaxPrice" value="@(filter.MaxPrice?.ToString(CultureInfo.InvariantCulture))" placeholder="En yüksek" aria-label="En yüksek fiyat" />
+                        </div>
+                    </div>
+                    <div class="ac-field">
+                        <label for="acRating">Misafir puanı</label>
+                        <select class="ac-input" name="MinRating" id="acRating">
+                            <option value="">Tüm puanlar</option>
+                            <option value="3" selected="@(filter.MinRating == 3 ? "selected" : null)">3 ve üzeri</option>
+                            <option value="4" selected="@(filter.MinRating == 4 ? "selected" : null)">4 ve üzeri</option>
+                            <option value="5" selected="@(filter.MinRating == 5 ? "selected" : null)">5 puan</option>
+                        </select>
+                    </div>
+                    <div class="ac-field" role="group" aria-labelledby="acAmenityLabel">
+                        <span class="ac-legend" id="acAmenityLabel">Konaklama olanakları</span>
+                        <div class="ac-checks">
+                            @foreach (var item in amenities)
+                            {
+                                <label class="ac-check">
+                                    <input type="checkbox" name="AmenityIds" value="@item.Value" checked="@(selectedAmenityIds.Contains(item.Value) ? "checked" : null)" />
+                                    <span>@item.Text</span>
+                                </label>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <p id="acValidation" class="ac-validation" role="alert"></p>
+            <div class="ac-dialog-footer">
+                <button type="button" class="ac-clear" id="acClear">Temizle</button>
+                <button type="submit" class="ac-apply" id="acApply">Filtreleri uygula</button>
+            </div>
+        </form>
+    </dialog>
+</section>
+
+<script>
+    (function () {
+        const dialog = document.getElementById("acDialog");
+        const form = document.getElementById("acFilter");
+        const searchPanel = document.getElementById("acSearchPanel");
+        const extraPanel = document.getElementById("acExtraPanel");
+        const sort = document.getElementById("acSort");
+        const title = document.getElementById("acDialogTitle");
+        const apply = document.getElementById("acApply");
+        const validation = document.getElementById("acValidation");
+        let editSearch = false;
+
+        const originalValues = [...form.querySelectorAll("input, select")].map(input => ({
+            input, value: input.value, checked: input.checked
+        }));
+
+        function restoreValues() {
+            originalValues.forEach(item => {
+                item.input.value = item.value;
+                if (item.input.type === "checkbox") item.input.checked = item.checked;
+            });
+        }
+
+        function showPanel(search) {
+            editSearch = search;
+            searchPanel.hidden = !search;
+            extraPanel.hidden = search;
+            title.textContent = search ? "Aramayı değiştir" : "Filtreler";
+            apply.textContent = search ? "Konaklama ara" : "Filtreleri uygula";
+            validation.textContent = "";
+            if (!dialog.open) dialog.showModal();
+        }
+
+        function closeDialog() {
+            restoreValues();
+            dialog.close();
+        }
+
+        document.getElementById("acEditSearch").addEventListener("click", () => showPanel(true));
+        document.getElementById("acOpenFilters").addEventListener("click", () => showPanel(false));
+        document.getElementById("acClose").addEventListener("click", closeDialog);
+        dialog.addEventListener("cancel", event => {
+            event.preventDefault();
+            closeDialog();
+        });
+        document.getElementById("acClear").addEventListener("click", () => {
+            const panel = editSearch ? searchPanel : extraPanel;
+            panel.querySelectorAll("input, select").forEach(input => {
+                if (input.type === "checkbox") input.checked = false;
+                else input.value = "";
+            });
+            validation.textContent = "";
+        });
+        sort.addEventListener("change", () => form.requestSubmit());
+        form.addEventListener("submit", event => {
+            const start = form.elements["CheckInDate"].value;
+            const end = form.elements["CheckOutDate"].value;
+            const min = form.elements["MinPrice"].value;
+            const max = form.elements["MaxPrice"].value;
+            if ((start && !end) || (!start && end) || (start && end && start >= end)) {
+                event.preventDefault();
+                showPanel(true);
+                validation.textContent = "Giriş ve çıkış tarihlerini doğru seçiniz.";
+            } else if (min && max && Number(min) > Number(max)) {
+                event.preventDefault();
+                showPanel(false);
+                validation.textContent = "Minimum fiyat maksimum fiyattan büyük olamaz.";
+            }
+        });
+    })();
+</script>
