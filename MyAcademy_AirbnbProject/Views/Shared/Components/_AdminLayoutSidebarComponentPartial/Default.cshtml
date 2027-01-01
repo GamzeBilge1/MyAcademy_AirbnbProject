@@ -41,7 +41,7 @@
             <span class="sb-label">Rezervasyon Yönetimi</span>
             <ul class="sb-list">
                 <li>
-                    <a asp-controller="Reservation" asp-action="ReservationList" class="sb-link" aria-current="@(currentController == "Reservation" && currentAction != "ReservationCalendar" ? "page" : null)" title="Rezervasyon Listesi">
+                    <a asp-controller="Reservation" asp-action="ReservationList" class="sb-link" aria-current="@(currentController == "Reservation" && currentAction != "ReservationCalendar" && currentAction != "PendingReservations" ? "page" : null)" title="Rezervasyon Listesi">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                             <rect x="4" y="3.5" width="16" height="17" rx="2" />
                             <path d="M8 8h8M8 12h8M8 16h5" />
@@ -59,8 +59,18 @@
                         <span>Takvim Görünümü</span>
                     </a>
                 </li>
+                <li>
+                    <a asp-controller="Reservation" asp-action="PendingReservations" class="sb-link" aria-current="@(currentController == "Reservation" && currentAction == "PendingReservations" ? "page" : null)" title="Onay Bekleyen Rezervasyonlar">
 
-            
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                            <circle cx="12" cy="12" r="9" />
+                            <path d="M12 7v5l3 2" />
+                        </svg>
+                        <span>Onay Bekleyenler</span>
+                    </a>
+                </li>
+
+
             </ul>
         </div>
 

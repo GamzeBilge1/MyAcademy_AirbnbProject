@@ -9,7 +9,7 @@ namespace MyAcademy_AirbnbProject.Services.Abstract
         Task CreateHouseAsync(CreateHouseDto createHouseDto);
         Task UpdateHouseAsync(UpdateHouseDto updateHouseDto);
         Task DeleteHouseAsync(string id);
-
+        Task<ResultHouseDetailDto?> GetHouseDetailAsync(string id);
         Task<List<ResultHouseDto>> GetFilteredHousesAsync(FilterHouseDto filterHouseDto);
     }
 }

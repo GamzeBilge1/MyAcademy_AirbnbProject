@@ -44,5 +44,9 @@ namespace MyAcademy_AirbnbProject.Entities
 
         public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
         public bool IsFeatured { get; set; } = false;
+
+        public double? Latitude { get; set; }
+
+        public double? Longitude { get; set; }
     }
 }

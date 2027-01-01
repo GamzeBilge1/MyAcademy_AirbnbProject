@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using MyAcademy_AirbnbProject.Dtos.ReservationDtos;
 using MyAcademy_AirbnbProject.Services.Abstract;
 
+
 namespace MyAcademy_AirbnbProject.Controllers
 {
     [Authorize(Roles = "Admin")]
@@ -91,6 +92,34 @@ namespace MyAcademy_AirbnbProject.Controllers
             var values = await _reservationService.GetAllReservationsAsync();
             ViewBag.Houses = await _houseService.GetAllHousesAsync();
             return View(values);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> PendingReservations()
+        {
+            var values = await _reservationService.GetPendingReservationsAsync();
+
+            ViewBag.AppUserDetails = await _appUserService.GetAllAppUsersAsync();
+
+            return View(values);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ApproveReservation(string id)
+        {
+            var result =await _reservationService.ApproveReservationAsync(id);
+
+            TempData["ReservationMessage"] = result;
+
+            return RedirectToAction("PendingReservations");
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> RejectReservation(string id)
+        {
+            await _reservationService.RejectReservationAsync(id);
+
+            return RedirectToAction("PendingReservations");
         }
     }
 }

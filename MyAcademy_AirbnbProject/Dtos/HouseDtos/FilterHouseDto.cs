@@ -21,5 +21,7 @@
         public List<string> AmenityIds { get; set; } = new();
 
         public string? SortBy { get; set; }
+
+
     }
 }

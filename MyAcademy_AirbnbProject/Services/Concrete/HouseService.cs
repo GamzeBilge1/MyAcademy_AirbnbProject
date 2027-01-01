@@ -1,8 +1,10 @@
 ﻿using AutoMapper;
 using Microsoft.Extensions.Options;
+using MongoDB.Bson;
 using MongoDB.Driver;
 using MyAcademy_AirbnbProject.Dtos.CategoryDtos;
 using MyAcademy_AirbnbProject.Dtos.HouseDtos;
+using MyAcademy_AirbnbProject.Dtos.ReviewDtos;
 using MyAcademy_AirbnbProject.Entities;
 using MyAcademy_AirbnbProject.Services.Abstract;
 using MyAcademy_AirbnbProject.Settings;
@@ -14,6 +16,10 @@ namespace MyAcademy_AirbnbProject.Services.Concrete
         private readonly IMongoCollection<House> _houseCollection;
         private readonly IMongoCollection<Reservation> _reservationCollection;
         private readonly IMongoCollection<Review> _reviewCollection;
+        private readonly IMongoCollection<Category> _categoryCollection;
+        private readonly IMongoCollection<District> _districtCollection;
+        private readonly IMongoCollection<Amenity> _amenityCollection;
+        private readonly IMongoCollection<AppUser> _appUserCollection;
         private readonly IMapper _mapper;
         public HouseService(IOptions<MongoDbSettings> mongoDbSettings, IMapper mapper)
         {
@@ -23,6 +29,13 @@ namespace MyAcademy_AirbnbProject.Services.Concrete
             _houseCollection = mongoDatabase.GetCollection<House>(mongoDbSettings.Value.HouseCollectionName);
             _reservationCollection = mongoDatabase.GetCollection<Reservation>(mongoDbSettings.Value.ReservationCollectionName);
             _reviewCollection = mongoDatabase.GetCollection<Review>(mongoDbSettings.Value.ReviewCollectionName);
+            _categoryCollection = mongoDatabase.GetCollection<Category>(mongoDbSettings.Value.CategoryCollectionName);
+
+            _districtCollection = mongoDatabase.GetCollection<District>(mongoDbSettings.Value.DistrictCollectionName);
+
+            _amenityCollection = mongoDatabase.GetCollection<Amenity>(mongoDbSettings.Value.AmenityCollectionName);
+
+            _appUserCollection = mongoDatabase.GetCollection<AppUser>(mongoDbSettings.Value.AppUserCollectionName);
 
             _mapper = mapper;
         }
@@ -125,6 +138,62 @@ namespace MyAcademy_AirbnbProject.Services.Concrete
             }
 
             return houses.ToList();
+        }
+
+        public async Task<ResultHouseDetailDto?> GetHouseDetailAsync(string id)
+        {
+
+            var house = await GetByIdHouseAsync(id);
+
+            if (house == null || !house.IsActive) return null;
+
+            var categories = await _categoryCollection.Find(x => true).ToListAsync();
+
+            var districts = await _districtCollection.Find(x => true).ToListAsync();
+
+            var amenities = await _amenityCollection.Find(x => x.IsActive).ToListAsync();
+
+            var users = await _appUserCollection.Find(x => true).ToListAsync();
+
+            var reviews = await _reviewCollection.Find(x => x.HouseId == id && x.IsActive && x.Status == "Approved").ToListAsync();
+
+            var value = new ResultHouseDetailDto();
+
+            value.House = house;
+
+            value.CategoryName = categories.FirstOrDefault(x => x.CategoryId == house.CategoryId)?.CategoryName ?? "";
+
+            value.DistrictName = districts.FirstOrDefault(x => x.DistrictId == house.DistrictId)?.DistrictName ?? "";
+
+            value.AmenityNames = amenities.Where(x => house.AmenityIds.Contains(x.AmenityId)).Select(x => x.AmenityName).ToList();
+
+            value.ReviewCount = reviews.Count;
+
+            value.AverageRating = reviews.Any() ? Math.Round(reviews.Average(x => x.Rating), 1) : 0;
+
+            value.Reviews = _mapper.Map<List<ResultReviewWithAppUsersDto>>(reviews);
+
+            foreach (var item in value.Reviews)
+            {
+                var user = users.FirstOrDefault(x => x.AppUserId == item.AppUserId);
+
+                item.FirstName = user?.FirstName ?? "Misafir";
+                item.LastName = user?.LastName ?? "";
+                item.ProfileImageUrl = user?.ProfileImageUrl ?? "";
+            }
+
+            var houses = await GetAllHousesAsync();
+
+            value.SimilarHouses = houses.Where(x => x.IsActive && x.HouseId != id && x.CategoryId == house.CategoryId).Take(4).ToList();
+
+            foreach (var item in value.SimilarHouses)
+            {
+                item.CategoryName = categories.FirstOrDefault(x => x.CategoryId == item.CategoryId)?.CategoryName ?? "";
+
+                item.DistrictName = districts.FirstOrDefault(x => x.DistrictId == item.DistrictId)?.DistrictName ?? "";
+            }
+
+            return value;
         }
 
         public async Task UpdateHouseAsync(UpdateHouseDto updateHouseDto)

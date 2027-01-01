@@ -1,6 +1,8 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using MongoDB.Bson;
 using MyAcademy_AirbnbProject.Dtos.HouseDtos;
+using MyAcademy_AirbnbProject.Dtos.ReservationDtos;
 using MyAcademy_AirbnbProject.Services.Abstract;
 
 namespace MyAcademy_AirbnbProject.Controllers
@@ -11,13 +13,15 @@ namespace MyAcademy_AirbnbProject.Controllers
         private readonly IDistrictService _districtService;
         private readonly ICategoryService _categoryService;
         private readonly IAmenityService _amenityService;
+        private readonly IReservationService _reservationService;
 
-        public AccommodationController(IHouseService houseService, IDistrictService districtService, ICategoryService categoryService, IAmenityService amenityService)
+        public AccommodationController(IHouseService houseService, IDistrictService districtService, ICategoryService categoryService, IAmenityService amenityService, IReservationService reservationService)
         {
             _houseService = houseService;
             _districtService = districtService;
             _categoryService = categoryService;
             _amenityService = amenityService;
+            _reservationService = reservationService;
         }
 
         [HttpGet]
@@ -39,5 +43,33 @@ namespace MyAcademy_AirbnbProject.Controllers
 
             return View(values);
         }
+
+        [HttpGet]
+        public async Task<IActionResult> Detail(string id)
+        {
+            var value = await _houseService.GetHouseDetailAsync(id);
+            return View(value);
+        }
+
+        [HttpPost]
+      
+        public async Task<IActionResult> CreateReservationRequest(CreateReservationRequestDto createReservationRequestDto)
+        {
+            if (!ModelState.IsValid)
+            {
+                TempData["ReservationError"] = "Lütfen bilgileri eksiksiz ve doğru giriniz.";
+                return RedirectToAction("Detail", new { id = createReservationRequestDto.HouseId });
+            }
+
+            var result = await _reservationService.CreateReservationRequestAsync(createReservationRequestDto);
+
+            if (result == null)
+                TempData["ReservationSuccess"] = "Rezervasyon talebiniz başarıyla oluşturuldu. Onay bekleniyor.";
+            else
+                TempData["ReservationError"] = result;
+
+            return RedirectToAction("Detail", new { id = createReservationRequestDto.HouseId });
+        }
+
     }
 }

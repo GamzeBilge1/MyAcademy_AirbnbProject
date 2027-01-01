@@ -1,0 +1,1332 @@
+﻿@using System.Globalization
+@using MyAcademy_AirbnbProject.Dtos.HouseDtos
+@model ResultHouseDetailDto
+
+@{
+    Layout = "~/Views/UILayout/Index.cshtml";
+    ViewData["Title"] = Model.House.Title;
+
+    var house = Model.House;
+    var reservationSuccess = TempData["ReservationSuccess"] as string;
+    var reservationError = TempData["ReservationError"] as string;
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
+    var inv = CultureInfo.InvariantCulture;
+    var photos = new List<string>();
+
+    if (!string.IsNullOrWhiteSpace(house.ImageUrl))
+        photos.Add(house.ImageUrl);
+
+    if (house.Images != null)
+        photos.AddRange(house.Images.Where(x => !string.IsNullOrWhiteSpace(x)));
+
+    photos = photos.Distinct().ToList();
+    var hasLocation = house.Latitude.HasValue && house.Longitude.HasValue
+        && Math.Abs(house.Latitude.Value) <= 90 && Math.Abs(house.Longitude.Value) <= 180;
+    var today = DateTime.Today.ToString("yyyy-MM-dd", inv);
+    var checkIn = Context.Request.Query["CheckInDate"].ToString();
+    var checkOut = Context.Request.Query["CheckOutDate"].ToString();
+    var initialGuests = int.TryParse(Context.Request.Query["GuestCount"].ToString(), out var count)
+        ? Math.Clamp(count, 1, Math.Max(1, house.GuestCapacity)) : 1;
+
+    if (!DateTime.TryParseExact(checkIn, "yyyy-MM-dd", inv, DateTimeStyles.None, out var start) || start.Date < DateTime.Today)
+        checkIn = "";
+
+    if (!DateTime.TryParseExact(checkOut, "yyyy-MM-dd", inv, DateTimeStyles.None, out var end) || end.Date <= DateTime.Today)
+        checkOut = "";
+}
+
+<style>
+    .hd-page {
+        --hd-ink: #16202a;
+        --hd-muted: #687078;
+        --hd-accent: #95602d;
+        --hd-line: #deddd8;
+        background: #faf9f6;
+        color: var(--hd-ink);
+        padding: 34px 0 80px;
+    }
+
+        .hd-page *, .hd-page *::before, .hd-page *::after {
+            box-sizing: border-box;
+        }
+
+    .hd-container {
+        width: min(100% - 96px, 1440px);
+        margin: 0 auto;
+    }
+
+    .hd-page a {
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .hd-page button, .hd-page input, .hd-page select {
+        font: inherit;
+    }
+
+    .hd-icon {
+        display: inline-block;
+        width: 21px;
+        height: 21px;
+        flex: 0 0 21px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .hd-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        color: var(--hd-accent) !important;
+        font-size: 14px;
+        margin-bottom: 22px;
+    }
+
+        .hd-back:hover {
+            text-decoration: underline;
+        }
+
+    .hd-title {
+        font-family: "Instrument Serif", Georgia, serif;
+        font-weight: 400;
+        font-size: clamp(40px, 4vw, 68px);
+        letter-spacing: -.025em;
+        line-height: 1.05;
+        margin: 0 0 13px;
+    }
+
+    .hd-meta {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+        color: var(--hd-muted);
+        font-size: 14px;
+        margin-bottom: 27px;
+    }
+
+    .hd-meta-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+    }
+
+        .hd-meta-item .hd-icon {
+            color: var(--hd-accent);
+        }
+
+    .hd-star {
+        color: var(--hd-accent);
+        fill: var(--hd-accent);
+        stroke-width: 1;
+    }
+
+    .hd-meta-dot {
+        color: #a9a69f;
+    }
+
+    .hd-gallery {
+        display: grid;
+        grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+        grid-template-rows: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        height: clamp(330px, 36vw, 550px);
+        position: relative;
+        border-radius: 17px;
+        overflow: hidden;
+    }
+
+    .hd-photo {
+        position: relative;
+        display: block;
+        min-width: 0;
+        min-height: 0;
+        padding: 0;
+        border: 0;
+        background: #eae6df;
+        color: var(--hd-muted);
+        cursor: zoom-in;
+        overflow: hidden;
+    }
+
+        .hd-photo img {
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: cover;
+            transition: transform .35s;
+            position: absolute;
+            inset: 0;
+        }
+
+    .hd-page img[hidden] {
+        display: none !important;
+    }
+
+    .hd-photo:hover img {
+        transform: scale(1.035);
+    }
+
+    .hd-photo:first-child {
+        grid-row: 1 / 3;
+    }
+
+    .hd-gallery.hd-two .hd-photo:nth-child(2) {
+        grid-row: 1 / 3;
+    }
+
+    .hd-gallery.hd-one {
+        grid-template-columns: 1fr;
+    }
+
+    .hd-placeholder {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        position: absolute;
+        inset: 0;
+        font-size: 14px;
+    }
+
+    .hd-gallery-empty {
+        height: 290px;
+        border: 1px solid var(--hd-line);
+        background: #efede7;
+        border-radius: 17px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        color: var(--hd-muted);
+    }
+
+    .hd-all-photos {
+        position: absolute;
+        right: 17px;
+        bottom: 17px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        border: 1px solid #dedbd5;
+        border-radius: 9px;
+        background: #fff;
+        padding: 10px 15px;
+        cursor: pointer;
+        color: var(--hd-ink);
+        font-size: 13px;
+        box-shadow: 0 3px 12px #0001;
+    }
+
+    .hd-body {
+        display: grid;
+        grid-template-columns: minmax(0, 1.65fr) minmax(290px, 1fr);
+        align-items: start;
+        gap: clamp(26px, 5vw, 74px);
+        margin-top: 32px;
+    }
+
+    .hd-facts {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px 20px;
+        margin-bottom: 32px;
+        padding: 5px 0 24px;
+        border-bottom: 1px solid var(--hd-line);
+    }
+
+    .hd-fact {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+        white-space: nowrap;
+    }
+
+        .hd-fact:not(:first-child) {
+            padding-left: 20px;
+            border-left: 1px solid var(--hd-line);
+        }
+
+    .hd-section-title {
+        font-family: "Instrument Serif", Georgia, serif;
+        font-size: 37px;
+        font-weight: 400;
+        line-height: 1.12;
+        margin: 0 0 15px;
+    }
+
+    .hd-description {
+        font-size: 16px;
+        line-height: 1.8;
+        white-space: pre-line;
+        color: #4e575f;
+        overflow-wrap: anywhere;
+        margin: 0;
+    }
+
+    .hd-amenity-section {
+        margin-top: 34px;
+        padding-bottom: 30px;
+    }
+
+    .hd-amenities {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+        margin-top: 20px;
+    }
+
+    .hd-amenity {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        min-width: 0;
+        min-height: 49px;
+        padding: 11px 13px;
+        background: #fff;
+        border: 1px solid #e7e4de;
+        border-radius: 10px;
+        font-size: 14px;
+    }
+
+        .hd-amenity .hd-icon {
+            color: var(--hd-accent);
+        }
+
+    .hd-muted {
+        color: var(--hd-muted);
+        font-size: 14px;
+        line-height: 1.6;
+    }
+
+    .hd-booking {
+        position: sticky;
+        top: 100px;
+        background: #fff;
+        border: 1px solid var(--hd-line);
+        border-radius: 17px;
+        padding: 24px;
+        box-shadow: 0 12px 36px #24201a08;
+    }
+
+    .hd-price {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-bottom: 18px;
+    }
+
+        .hd-price strong {
+            font-family: "Instrument Serif", Georgia, serif;
+            font-size: 43px;
+            font-weight: 400;
+            line-height: 1;
+        }
+
+        .hd-price span {
+            color: var(--hd-muted);
+            font-size: 14px;
+        }
+
+    .hd-date-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .hd-field {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        min-width: 0;
+    }
+
+        .hd-field label {
+            font-weight: 600;
+            font-size: 12px;
+        }
+
+        .hd-field input, .hd-field select {
+            color: var(--hd-ink);
+            background: #fff;
+            border: 1px solid #dcd9d2;
+            padding: 10px;
+            min-width: 0;
+            width: 100%;
+            min-height: 44px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+            .hd-field input:focus, .hd-field select:focus {
+                outline: 2px solid #b89166;
+                outline-offset: 1px;
+            }
+
+    .hd-guests {
+        margin-top: 13px;
+    }
+
+    .hd-primary {
+        display: block;
+        border: 0;
+        border-radius: 10px;
+        background: var(--hd-accent);
+        color: #fff;
+        padding: 14px;
+        width: 100%;
+        text-align: center;
+        margin-top: 17px;
+        cursor: pointer;
+        font-weight: 600;
+    }
+
+        .hd-primary:hover {
+            background: #7f4f23;
+        }
+
+        .hd-primary:disabled {
+            opacity: .55;
+            cursor: not-allowed;
+        }
+
+    .hd-calculate {
+        display: block;
+        border: 1px solid #d5b89a;
+        background: #fff;
+        border-radius: 10px;
+        color: var(--hd-accent);
+        width: 100%;
+        padding: 11px;
+        margin-top: 17px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+        .hd-calculate:hover {
+            background: #faf5ee;
+        }
+
+        .hd-calculate:disabled {
+            opacity: .55;
+            cursor: not-allowed;
+        }
+
+    .hd-alert {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 17px;
+        border-radius: 10px;
+        margin: 0 0 22px;
+        font-size: 14px;
+        line-height: 1.5;
+    }
+
+    .hd-alert-success {
+        background: #e8f5ed;
+        border: 1px solid #c7e5d2;
+        color: #21623d;
+    }
+
+    .hd-alert-error {
+        background: #fdf0ee;
+        border: 1px solid #efc9c4;
+        color: #a5352a;
+    }
+
+    .hd-request-dialog {
+        width: min(94vw, 580px);
+        max-height: 90vh;
+        overflow: auto;
+        border: 1px solid var(--hd-line);
+        border-radius: 18px;
+        background: #fff;
+        color: var(--hd-ink);
+        margin: auto;
+        padding: 26px;
+    }
+
+        .hd-request-dialog::backdrop {
+            background: #16202a85;
+        }
+
+    .hd-request-header {
+        display: flex;
+        gap: 16px;
+        align-items: flex-start;
+        justify-content: space-between;
+        margin-bottom: 16px;
+    }
+
+        .hd-request-header .hd-section-title {
+            margin: 0 0 5px;
+        }
+
+    .hd-close-dialog {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid var(--hd-line);
+        background: #fff;
+        border-radius: 8px;
+        padding: 8px;
+        cursor: pointer;
+        color: var(--hd-ink);
+    }
+
+    .hd-request-summary {
+        border: 1px solid #e8ded0;
+        background: #faf7f1;
+        border-radius: 10px;
+        padding: 13px;
+        margin-bottom: 18px;
+        display: flex;
+        gap: 9px;
+        flex-direction: column;
+        line-height: 1.4;
+        font-size: 14px;
+    }
+
+        .hd-request-summary strong {
+            color: var(--hd-accent);
+        }
+
+    .hd-contact-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0,1fr));
+        gap: 14px;
+    }
+
+    .hd-contact-wide {
+        grid-column: 1 / -1;
+    }
+
+    .hd-request-note {
+        color: var(--hd-muted);
+        font-size: 12px;
+        line-height: 1.6;
+        margin: 12px 0 0;
+    }
+
+    @@media (max-width: 480px) {
+        .hd-request-dialog {
+            padding: 19px;
+        }
+
+        .hd-contact-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .hd-error {
+        color: #a5352a;
+        font-size: 13px;
+        margin: 10px 0 0;
+    }
+
+        .hd-error:empty {
+            display: none;
+        }
+
+    .hd-quote {
+        border-top: 1px solid var(--hd-line);
+        margin-top: 18px;
+        padding-top: 14px;
+        font-size: 14px;
+    }
+
+        .hd-quote[hidden] {
+            display: none;
+        }
+
+    .hd-quote-row {
+        display: flex;
+        gap: 10px;
+        justify-content: space-between;
+        margin: 9px 0;
+    }
+
+    .hd-quote-total {
+        border-top: 1px solid var(--hd-line);
+        padding-top: 13px;
+        font-size: 16px;
+    }
+
+    .hd-booking-note {
+        font-size: 12px;
+        line-height: 1.5;
+        color: var(--hd-muted);
+        text-align: center;
+        margin: 12px 0 0;
+    }
+
+    .hd-lower {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 40px;
+        padding-top: 33px;
+        border-top: 1px solid var(--hd-line);
+        margin-top: 24px;
+    }
+
+    .hd-address {
+        margin: 0 0 17px;
+        color: var(--hd-muted);
+        line-height: 1.55;
+        font-size: 14px;
+    }
+
+    #hdMap {
+        width: 100%;
+        height: 340px;
+        border-radius: 13px;
+        border: 1px solid var(--hd-line);
+        background: #eae7df;
+        z-index: 0;
+        overflow: hidden;
+    }
+
+    .hd-map-fallback {
+        display: grid;
+        place-items: center;
+        text-align: center;
+        padding: 24px;
+        height: 100%;
+        color: var(--hd-muted);
+    }
+
+    .hd-review-summary {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 15px;
+        font-size: 14px;
+    }
+
+    .hd-review {
+        border-bottom: 1px solid var(--hd-line);
+        padding: 17px 0;
+    }
+
+        .hd-review:last-child {
+            border-bottom: none;
+        }
+
+    .hd-review-head {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+    }
+
+    .hd-avatar {
+        width: 43px;
+        height: 43px;
+        border-radius: 50%;
+        background: #eee3d3;
+        color: var(--hd-accent);
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+        overflow: hidden;
+        position: relative;
+        flex: 0 0 43px;
+    }
+
+        .hd-avatar img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+    .hd-review-name {
+        font-weight: 600;
+        font-size: 14px;
+        margin-bottom: 3px;
+    }
+
+    .hd-review-date {
+        font-size: 12px;
+        color: var(--hd-muted);
+    }
+
+    .hd-review-stars {
+        margin-left: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 14px;
+    }
+
+    .hd-review-text {
+        margin: 12px 0 0;
+        font-size: 14px;
+        line-height: 1.7;
+        color: #4e575f;
+        overflow-wrap: anywhere;
+        white-space: pre-line;
+    }
+
+    .hd-related {
+        border-top: 1px solid var(--hd-line);
+        padding-top: 35px;
+        margin-top: 36px;
+    }
+
+    .hd-related-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 18px;
+    }
+
+        .hd-related-head .hd-section-title {
+            margin-bottom: 0;
+        }
+
+    .hd-related-link {
+        color: var(--hd-accent) !important;
+        font-size: 14px;
+    }
+
+    .hd-related-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 20px;
+    }
+
+    .hd-related-card {
+        display: block;
+        min-width: 0;
+    }
+
+    .hd-related-photo {
+        border-radius: 13px;
+        aspect-ratio: 1.42;
+        position: relative;
+        overflow: hidden;
+        background: #eae6df;
+    }
+
+        .hd-related-photo img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform .35s;
+        }
+
+    .hd-related-card:hover img {
+        transform: scale(1.045);
+    }
+
+    .hd-related-meta {
+        color: var(--hd-muted);
+        font-size: 12px;
+        margin: 10px 0 6px;
+    }
+
+    .hd-related-title {
+        font-family: "Instrument Serif", Georgia, serif;
+        font-size: 25px;
+        font-weight: 400;
+        line-height: 1.14;
+        margin: 0 0 8px;
+    }
+
+    .hd-related-rate {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 13px;
+        margin-bottom: 8px;
+    }
+
+        .hd-related-rate .hd-icon {
+            width: 15px;
+            height: 15px;
+            flex-basis: 15px;
+        }
+
+    .hd-related-price {
+        font-size: 14px;
+        color: var(--hd-muted);
+    }
+
+        .hd-related-price strong {
+            color: var(--hd-accent);
+            font-size: 17px;
+        }
+
+    .hd-lightbox {
+        padding: 12px;
+        width: min(96vw, 1120px);
+        max-height: 95vh;
+        border: 0;
+        border-radius: 14px;
+        background: #1c2329;
+        color: #fff;
+        margin: auto;
+    }
+
+        .hd-lightbox::backdrop {
+            background: #131a20d9;
+        }
+
+    .hd-lightbox-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 6px 3px 12px;
+        gap: 12px;
+    }
+
+        .hd-lightbox-top span {
+            font-size: 14px;
+        }
+
+    .hd-lightbox button {
+        background: #fff;
+        color: #16202a;
+        border: 0;
+        border-radius: 8px;
+        padding: 9px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .hd-lightbox-view {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 10px;
+    }
+
+        .hd-lightbox-view img {
+            display: block;
+            width: 100%;
+            height: min(72vh, 660px);
+            object-fit: contain;
+        }
+
+    .hd-lightbox button:disabled {
+        opacity: .45;
+        cursor: default;
+    }
+
+    @@media (max-width: 1050px) {
+        .hd-container {
+            width: calc(100% - 56px);
+        }
+
+        .hd-body {
+            gap: 28px;
+        }
+
+        .hd-fact:not(:first-child) {
+            padding-left: 0;
+            border-left: 0;
+        }
+    }
+
+    @@media (max-width: 760px) {
+        .hd-container {
+            width: calc(100% - 32px);
+        }
+
+        .hd-body, .hd-lower {
+            grid-template-columns: 1fr;
+            gap: 28px;
+        }
+
+        .hd-booking {
+            position: static;
+        }
+
+        .hd-gallery {
+            height: 330px;
+            gap: 6px;
+        }
+
+        .hd-related-grid {
+            grid-template-columns: repeat(2, minmax(0,1fr));
+            gap: 17px;
+        }
+
+        .hd-page {
+            padding: 24px 0 50px;
+        }
+    }
+
+    @@media (max-width: 480px) {
+        .hd-gallery {
+            grid-template-columns: 1fr;
+            height: 280px;
+        }
+
+            .hd-gallery .hd-photo:not(:first-child) {
+                display: none;
+            }
+
+        .hd-all-photos {
+            right: 10px;
+            bottom: 10px;
+        }
+
+        .hd-amenities {
+            grid-template-columns: 1fr;
+        }
+
+        .hd-date-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .hd-related-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .hd-booking {
+            padding: 19px;
+        }
+
+        #hdMap {
+            height: 280px;
+        }
+    }
+</style>
+
+<main class="hd-page">
+    <div class="hd-container">
+        <a class="hd-back" asp-controller="Accommodation" asp-action="Index">
+            <svg class="hd-icon" aria-hidden="true"><use href="#i-left"></use></svg>
+            Tüm konaklamalar
+        </a>
+
+        <header>
+            <h1 class="hd-title">@house.Title</h1>
+            <div class="hd-meta">
+                <span class="hd-meta-item"><svg class="hd-icon" aria-hidden="true"><use href="#i-pin"></use></svg>@Model.DistrictName, Luzern</span>
+                @if (!string.IsNullOrWhiteSpace(Model.CategoryName))
+                {
+                    <span class="hd-meta-dot">·</span>
+                    <span>@Model.CategoryName</span>
+                }
+                <span class="hd-meta-dot">·</span>
+                @if (Model.ReviewCount > 0)
+                {
+                    <a href="#hdReviews" class="hd-meta-item"><svg class="hd-icon hd-star" aria-hidden="true"><use href="#i-star"></use></svg><strong>@Model.AverageRating.ToString("0.0", tr)</strong> (@Model.ReviewCount yorum)</a>
+                }
+                else
+                {
+                    <span>Henüz yorum yok</span>
+                }
+            </div>
+        </header>
+
+        @if (!string.IsNullOrWhiteSpace(reservationSuccess))
+        {
+            <div class="hd-alert hd-alert-success" role="status">
+                <svg class="hd-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></svg>
+                @reservationSuccess
+            </div>
+        }
+        @if (!string.IsNullOrWhiteSpace(reservationError))
+        {
+            <div class="hd-alert hd-alert-error" role="alert">
+                <svg class="hd-icon" aria-hidden="true"><use href="#i-alert"></use></svg>
+                @reservationError
+            </div>
+        }
+
+        @if (photos.Any())
+        {
+            <div class="hd-gallery @(photos.Count == 1 ? "hd-one" : photos.Count == 2 ? "hd-two" : "")">
+                @for (var i = 0; i < Math.Min(photos.Count, 3); i++)
+                {
+                    <button type="button" class="hd-photo" data-photo-index="@i" aria-label="Fotoğraf @(i + 1) büyüt">
+                        <span class="hd-placeholder"><svg class="hd-icon" aria-hidden="true"><use href="#i-image"></use></svg>Görsel yok</span>
+                        <img src="@photos[i]" alt="@house.Title – fotoğraf @(i + 1)" onerror="this.hidden=true" />
+                    </button>
+                }
+                <button type="button" class="hd-all-photos" data-photo-index="0"><svg class="hd-icon" aria-hidden="true"><use href="#c-all"></use></svg>Tüm fotoğraflar (@photos.Count)</button>
+            </div>
+            <div id="hdPhotoSources" hidden>
+                @foreach (var photo in photos)
+                {
+                    <span data-src="@photo"></span>
+                }
+            </div>
+            <dialog id="hdLightbox" class="hd-lightbox" aria-label="Konaklama fotoğrafları">
+                <div class="hd-lightbox-top">
+                    <span id="hdPhotoPosition"></span>
+                    <button type="button" id="hdClosePhoto" aria-label="Fotoğrafları kapat"><svg class="hd-icon"><use href="#i-close"></use></svg></button>
+                </div>
+                <div class="hd-lightbox-view">
+                    <button type="button" id="hdPrevPhoto" aria-label="Önceki fotoğraf"><svg class="hd-icon"><use href="#i-left"></use></svg></button>
+                    <img id="hdLargePhoto" alt="@house.Title" />
+                    <button type="button" id="hdNextPhoto" aria-label="Sonraki fotoğraf"><svg class="hd-icon"><use href="#i-right"></use></svg></button>
+                </div>
+            </dialog>
+        }
+        else
+        {
+            <div class="hd-gallery-empty"><svg class="hd-icon"><use href="#i-image"></use></svg>Henüz fotoğraf eklenmemiş.</div>
+        }
+
+        <div class="hd-body">
+            <div>
+                <div class="hd-facts">
+                    <span class="hd-fact"><svg class="hd-icon"><use href="#i-users"></use></svg>@house.GuestCapacity misafir</span>
+                    <span class="hd-fact"><svg class="hd-icon"><use href="#i-bed"></use></svg>@house.BedroomCount yatak odası</span>
+                    <span class="hd-fact"><svg class="hd-icon"><use href="#i-bed"></use></svg>@house.BedCount yatak</span>
+                    <span class="hd-fact"><svg class="hd-icon"><use href="#i-bath"></use></svg>@house.BathroomCount banyo</span>
+                    <span class="hd-fact">@house.SquareMeters m²</span>
+                </div>
+                <h2 class="hd-section-title">Konaklama hakkında</h2>
+                <p class="hd-description">@(string.IsNullOrWhiteSpace(house.Description) ? "Bu konaklama için henüz açıklama eklenmemiş." : house.Description)</p>
+                <section class="hd-amenity-section">
+                    <h2 class="hd-section-title">Sunulan olanaklar</h2>
+                    @if (Model.AmenityNames.Any())
+                    {
+                        <div class="hd-amenities">
+                            @foreach (var amenity in Model.AmenityNames)
+                            {
+                                <div class="hd-amenity">
+                                    <svg class="hd-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
+                                    <span>@amenity</span>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="hd-muted">Henüz olanak bilgisi eklenmemiş.</p>
+                    }
+                </section>
+            </div>
+
+            <aside class="hd-booking" aria-label="Konaklama ücretini hesapla">
+                <div class="hd-price"><strong>@house.PricePerNight.ToString("N2", tr) CHF</strong><span>/ gece</span></div>
+                <form id="hdPriceForm" data-price="@house.PricePerNight.ToString(inv)">
+                    <div class="hd-date-grid">
+                        <div class="hd-field">
+                            <label for="hdCheckIn">Giriş tarihi</label>
+                            <input id="hdCheckIn" name="CheckInDate" type="date" min="@today" value="@checkIn" required />
+                        </div>
+                        <div class="hd-field">
+                            <label for="hdCheckOut">Çıkış tarihi</label>
+                            <input id="hdCheckOut" name="CheckOutDate" type="date" min="@today" value="@checkOut" required />
+                        </div>
+                    </div>
+                    <div class="hd-field hd-guests">
+                        <label for="hdGuests">Misafir sayısı</label>
+                        <select id="hdGuests" name="GuestCount" required>
+                            @for (var i = 1; i <= house.GuestCapacity; i++)
+                            {
+                                <option value="@i" selected="@(i == initialGuests ? "selected" : null)">@i misafir</option>
+                            }
+                        </select>
+                    </div>
+                    <p class="hd-error" id="hdPriceError" role="alert"></p>
+                    <button class="hd-calculate" type="submit" disabled="@(house.GuestCapacity < 1 ? "disabled" : null)">Toplam tutarı hesapla</button>
+                    <div class="hd-quote" id="hdQuote" hidden aria-live="polite">
+                        <div class="hd-quote-row"><span id="hdNightLabel"></span><span id="hdSubtotal"></span></div>
+                        <div class="hd-quote-row hd-quote-total"><strong>Toplam tutar</strong><strong id="hdTotal"></strong></div>
+                    </div>
+                    <button class="hd-primary" id="hdOpenRequest" type="button" disabled="@(house.GuestCapacity < 1 ? "disabled" : null)">Rezervasyon talebi oluştur</button>
+                    <p class="hd-booking-note">Üyelik gerekmez. Talebiniz admin onayına gönderilir; online ödeme alınmaz.</p>
+                </form>
+            </aside>
+        </div>
+
+        <dialog id="hdRequestDialog" class="hd-request-dialog" aria-labelledby="hdRequestTitle">
+            <div class="hd-request-header">
+                <div>
+                    <h2 class="hd-section-title" id="hdRequestTitle">Rezervasyon talebi</h2>
+                    <p class="hd-muted" style="margin:0">İletişim bilgilerinizi girin.</p>
+                </div>
+                <button type="button" id="hdCloseRequest" class="hd-close-dialog" aria-label="Formu kapat">
+                    <svg class="hd-icon" aria-hidden="true"><use href="#i-close"></use></svg>
+                </button>
+            </div>
+
+            <div class="hd-request-summary">
+                <strong>@house.Title</strong>
+                <span id="hdRequestDates"></span>
+                <span id="hdRequestGuests"></span>
+                <strong id="hdRequestTotal"></strong>
+            </div>
+
+            <form id="hdRequestForm" asp-controller="Accommodation" asp-action="CreateReservationRequest" method="post" asp-antiforgery="true">
+                <input type="hidden" name="HouseId" value="@house.HouseId" />
+                <input type="hidden" name="CheckInDate" id="hdRequestCheckIn" />
+                <input type="hidden" name="CheckOutDate" id="hdRequestCheckOut" />
+                <input type="hidden" name="GuestCount" id="hdRequestGuestCount" />
+
+                <div class="hd-contact-grid">
+                    <div class="hd-field">
+                        <label for="hdFirstName">Ad</label>
+                        <input id="hdFirstName" name="FirstName" type="text" autocomplete="given-name" maxlength="80" required />
+                    </div>
+                    <div class="hd-field">
+                        <label for="hdLastName">Soyad</label>
+                        <input id="hdLastName" name="LastName" type="text" autocomplete="family-name" maxlength="80" required />
+                    </div>
+                    <div class="hd-field hd-contact-wide">
+                        <label for="hdEmail">E-posta adresi</label>
+                        <input id="hdEmail" name="Email" type="email" autocomplete="email" maxlength="254" required />
+                    </div>
+                    <div class="hd-field">
+                        <label for="hdPhone">Telefon</label>
+                        <input id="hdPhone" name="PhoneNumber" type="tel" autocomplete="tel" maxlength="40" required />
+                    </div>
+                    <div class="hd-field">
+                        <label for="hdCountry">Ülke</label>
+                        <input id="hdCountry" name="Country" type="text" autocomplete="country-name" maxlength="80" required />
+                    </div>
+                </div>
+
+                <p class="hd-request-note">Talebiniz onaylandığında rezervasyon durumunuz güncellenir. Gösterilen tutar ön hesaplamadır; müsaitlik ve ücret sunucuda tekrar kontrol edilir.</p>
+                <button type="submit" class="hd-primary" id="hdSendRequest">Rezervasyon talebini gönder</button>
+            </form>
+        </dialog>
+
+        <div class="hd-lower">
+            <section>
+                <h2 class="hd-section-title">Konum</h2>
+                <p class="hd-address">@house.Address @if (!string.IsNullOrWhiteSpace(Model.DistrictName))
+                    {
+                        <text> · @Model.DistrictName, Luzern</text>
+                    }</p>
+                @if (hasLocation)
+                {
+                    <div id="hdMap" data-lat="@house.Latitude.Value.ToString(inv)" data-lng="@house.Longitude.Value.ToString(inv)" data-title="@house.Title" aria-label="Konaklama konum haritası"></div>
+                }
+                else
+                {
+                    <div class="hd-gallery-empty" style="height:180px"><svg class="hd-icon"><use href="#i-pin"></use></svg>Harita konumu henüz eklenmemiş.</div>
+                }
+            </section>
+            <section id="hdReviews">
+                <h2 class="hd-section-title">Misafir yorumları</h2>
+                @if (Model.Reviews.Any())
+                {
+                    <div class="hd-review-summary"><svg class="hd-icon hd-star"><use href="#i-star"></use></svg><strong>@Model.AverageRating.ToString("0.0", tr)</strong><span class="hd-muted">· @Model.ReviewCount yorum</span></div>
+                    @foreach (var review in Model.Reviews.OrderByDescending(x => x.CreatedDate))
+                    {
+                        var name = (review.FirstName + " " + review.LastName).Trim();
+                        var initial = string.IsNullOrWhiteSpace(name) ? "M" : name.Substring(0, 1).ToUpper(tr);
+                        <article class="hd-review">
+                            <div class="hd-review-head">
+                                <div class="hd-avatar">
+                                    @initial
+                                    @if (!string.IsNullOrWhiteSpace(review.ProfileImageUrl))
+                                    {
+                                        <img src="@review.ProfileImageUrl" alt="" loading="lazy" onerror="this.remove()" />
+                                    }
+                                </div>
+                                <div>
+                                    <div class="hd-review-name">@(string.IsNullOrWhiteSpace(name) ? "Misafir" : name)</div>
+                                    <div class="hd-review-date">@review.CreatedDate.ToString("dd MMMM yyyy", tr)</div>
+                                </div>
+                                <div class="hd-review-stars"><svg class="hd-icon hd-star"><use href="#i-star"></use></svg>@review.Rating / 5</div>
+                            </div>
+                            <p class="hd-review-text">@review.Comment</p>
+                        </article>
+                    }
+                }
+                else
+                {
+                    <p class="hd-muted">Bu konaklama için henüz yayınlanmış yorum bulunmuyor.</p>
+                }
+            </section>
+        </div>
+
+        @if (Model.SimilarHouses.Any())
+        {
+            <section class="hd-related">
+                <div class="hd-related-head">
+                    <h2 class="hd-section-title">Benzer konaklamalar</h2>
+                    <a asp-controller="Accommodation" asp-action="Index" asp-route-CategoryId="@house.CategoryId" class="hd-related-link">Tümünü keşfet →</a>
+                </div>
+                <div class="hd-related-grid">
+                    @foreach (var item in Model.SimilarHouses)
+                    {
+                        var image = !string.IsNullOrWhiteSpace(item.ImageUrl) ? item.ImageUrl : item.Images?.FirstOrDefault();
+                        <a class="hd-related-card" asp-controller="Accommodation" asp-action="Detail" asp-route-id="@item.HouseId">
+                            <div class="hd-related-photo">
+                                <div class="hd-placeholder"><svg class="hd-icon"><use href="#i-image"></use></svg>Görsel yok</div>
+                                @if (!string.IsNullOrWhiteSpace(image))
+                                {
+                                    <img src="@image" alt="@item.Title" loading="lazy" onerror="this.hidden=true" />
+                                }
+                            </div>
+                            <p class="hd-related-meta">@item.CategoryName · @item.DistrictName</p>
+                            <h3 class="hd-related-title">@item.Title</h3>
+                            @if (item.ReviewCount > 0)
+                            {
+                                <div class="hd-related-rate"><svg class="hd-icon hd-star"><use href="#i-star"></use></svg>@item.AverageRating.ToString("0.0", tr) <span class="hd-muted">(@item.ReviewCount yorum)</span></div>
+                            }
+                            else
+                            {
+                                <div class="hd-related-rate hd-muted">Henüz yorum yok</div>
+                            }
+                            <div class="hd-related-price"><strong>@item.PricePerNight.ToString("N2", tr) CHF</strong> / gece</div>
+                        </a>
+                    }
+                </div>
+            </section>
+        }
+    </div>
+</main>
+
+<script>
+    (function () {
+        const dialog = document.getElementById("hdLightbox");
+        if (!dialog) return;
+        const photos = Array.from(document.querySelectorAll("#hdPhotoSources [data-src]")).map(x => x.dataset.src);
+        const image = document.getElementById("hdLargePhoto");
+        const position = document.getElementById("hdPhotoPosition");
+        const prev = document.getElementById("hdPrevPhoto");
+        const next = document.getElementById("hdNextPhoto");
+        let index = 0;
+        function show(i) {
+            index = Math.max(0, Math.min(photos.length - 1, i));
+            image.src = photos[index];
+            position.textContent = (index + 1) + " / " + photos.length;
+            prev.disabled = index === 0;
+            next.disabled = index === photos.length - 1;
+        }
+        document.querySelectorAll(".hd-gallery [data-photo-index]").forEach(button => {
+            button.addEventListener("click", () => {
+                show(Number(button.dataset.photoIndex));
+                if (!dialog.open) dialog.showModal();
+            });
+        });
+        prev.addEventListener("click", () => show(index - 1));
+        next.addEventListener("click", () => show(index + 1));
+        document.getElementById("hdClosePhoto").addEventListener("click", () => dialog.close());
+        dialog.addEventListener("keydown", event => {
+            if (event.key === "ArrowLeft") show(index - 1);
+            if (event.key === "ArrowRight") show(index + 1);
+        });
+        dialog.addEventListener("click", event => {
+            if (event.target === dialog) dialog.close();
+        });
+    })();
+
+    (function () {
+        const form = document.getElementById("hdPriceForm");
+        if (!form) return;
+        const start = document.getElementById("hdCheckIn");
+        const end = document.getElementById("hdCheckOut");
+        const error = document.getElementById("hdPriceError");
+        const quote = document.getElementById("hdQuote");
+        const price = Number(form.dataset.price);
+        const format = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const formatDate = value => value.toISOString().slice(0, 10);
+
+        function updateMin() {
+            if (start.value) {
+                const date = new Date(start.value + "T00:00:00Z");
+                date.setUTCDate(date.getUTCDate() + 1);
+                end.min = formatDate(date);
+            } else {
+                end.min = start.min;
+            }
+        }
+        function calculate() {
+            error.textContent = "";
+            quote.hidden = true;
+            if (!start.value || !end.value) {
+                error.textContent = "Lütfen giriş ve çıkış tarihlerini seçiniz.";
+                return false;
+            }
+            if (start.value < start.min || end.value <= start.value) {
+                error.textContent = "Çıkış tarihi giriş tarihinden sonra olmalıdır. Geçmiş tarih seçilemez.";
+                return false;
+            }
+            const nights = (Date.parse(end.value + "T00:00:00Z") - Date.parse(start.value + "T00:00:00Z")) / 86400000;
+            if (!Number.isInteger(nights) || nights < 1 || !Number.isFinite(price) || price < 0) return false;
+            const total = Math.round(price * 100) * nights / 100;
+            document.getElementById("hdNightLabel").textContent = format.format(price) + " CHF × " + nights + " gece";
+            document.getElementById("hdSubtotal").textContent = format.format(total) + " CHF";
+            document.getElementById("hdTotal").textContent = format.format(total) + " CHF";
+            quote.hidden = false;
+            return true;
+        }
+        start.addEventListener("change", () => { updateMin(); quote.hidden = true; error.textContent = ""; });
+        end.addEventListener("change", () => { quote.hidden = true; error.textContent = ""; });
+        form.addEventListener("submit", event => { event.preventDefault(); calculate(); });
+
+        const requestDialog = document.getElementById("hdRequestDialog");
+        const requestForm = document.getElementById("hdRequestForm");
+        const guests = document.getElementById("hdGuests");
+        const dateFormat = new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeZone: "UTC" });
+
+        document.getElementById("hdOpenRequest").addEventListener("click", () => {
+            if (!calculate() || !form.reportValidity()) return;
+
+            document.getElementById("hdRequestCheckIn").value = start.value;
+            document.getElementById("hdRequestCheckOut").value = end.value;
+            document.getElementById("hdRequestGuestCount").value = guests.value;
+
+            document.getElementById("hdRequestDates").textContent =
+                dateFormat.format(new Date(start.value + "T00:00:00Z")) + " – " +
+                dateFormat.format(new Date(end.value + "T00:00:00Z"));
+            document.getElementById("hdRequestGuests").textContent = guests.value + " misafir";
+            document.getElementById("hdRequestTotal").textContent =
+                "Tahmini toplam: " + document.getElementById("hdTotal").textContent;
+
+            requestDialog.showModal();
+        });
+
+        document.getElementById("hdCloseRequest").addEventListener("click", () => requestDialog.close());
+
+        requestForm.addEventListener("submit", () => {
+            const button = document.getElementById("hdSendRequest");
+            button.disabled = true;
+            button.textContent = "Talep gönderiliyor...";
+        });
+        updateMin();
+        if (start.value && end.value) calculate();
+    })();
+
+    function initializeHouseDetailMap() {
+        const mapArea = document.getElementById("hdMap");
+        if (!mapArea) return;
+        const lat = Number(mapArea.dataset.lat);
+        const lng = Number(mapArea.dataset.lng);
+        if (typeof L === "undefined" || !Number.isFinite(lat) || !Number.isFinite(lng)) {
+            const message = document.createElement("div");
+            message.className = "hd-map-fallback";
+            message.textContent = "Harita şu anda yüklenemedi.";
+            mapArea.appendChild(message);
+            return;
+        }
+        const map = L.map(mapArea, { scrollWheelZoom: false }).setView([lat, lng], 15);
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            maxZoom: 19,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+        const popup = document.createElement("div");
+        popup.textContent = mapArea.dataset.title;
+        L.marker([lat, lng]).addTo(map).bindPopup(popup);
+        requestAnimationFrame(() => map.invalidateSize());
+    }
+    if (document.readyState === "complete") initializeHouseDetailMap();
+    else window.addEventListener("load", initializeHouseDetailMap, { once: true });
+</script>

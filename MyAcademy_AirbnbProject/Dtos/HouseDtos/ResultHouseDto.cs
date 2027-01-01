@@ -20,6 +20,7 @@ namespace MyAcademy_AirbnbProject.Dtos.HouseDtos
         public string Address { get; set; }
 
         public string DistrictId { get; set; }
+
         public string DistrictName { get; set; }
 
         public decimal PricePerNight { get; set; }
@@ -50,5 +51,9 @@ namespace MyAcademy_AirbnbProject.Dtos.HouseDtos
         public double AverageRating { get; set; }
 
         public int ReviewCount { get; set; }
+
+        public double? Latitude { get; set; }
+
+        public double? Longitude { get; set; }
     }
 }

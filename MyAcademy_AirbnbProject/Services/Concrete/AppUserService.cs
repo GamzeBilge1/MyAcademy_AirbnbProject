@@ -56,5 +56,27 @@ namespace MyAcademy_AirbnbProject.Services.Concrete
             var values = await _appUserCollection.Find(x => true).ToListAsync();
             return _mapper.Map<List<ResultAppUserDto>>(values);
         }
+
+       
+            public async Task<string> GetOrCreateAppUserAsync(CreateAppUserDto createAppUserDto)
+        {
+            var email = createAppUserDto.Email.Trim().ToLowerInvariant();
+
+            var users = await _appUserCollection.Find(x => true).ToListAsync();
+
+            var user = users.FirstOrDefault(x => x.Email != null && x.Email.Trim().ToLowerInvariant() == email);
+
+            if (user != null) return user.AppUserId;
+
+            var value = _mapper.Map<AppUser>(createAppUserDto);
+
+            value.Email = email;
+            value.IsActive = true;
+
+            await _appUserCollection.InsertOneAsync(value);
+
+            return value.AppUserId;
+        }
+    
     }
 }

@@ -10,6 +10,7 @@ namespace MyAcademy_AirbnbProject.Services.Abstract
         Task DeleteAppUserAsync(string id);
         Task<GetByIdAppUserDto> GetByIdAppUserAsync(string id);
         Task<List<ResultAppUserDto>> GetAllAppUsersAsync();
+        Task<string> GetOrCreateAppUserAsync(CreateAppUserDto createAppUserDto);
 
     }
 }

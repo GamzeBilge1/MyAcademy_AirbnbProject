@@ -1,0 +1,726 @@
+﻿@using System.Globalization
+@using MyAcademy_AirbnbProject.Dtos.ReservationDtos
+@using MyAcademy_AirbnbProject.Dtos.AppUserDtos
+@model List<ResultReservationDto>
+
+@{
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+    ViewData["Title"] = "Onay Bekleyen Rezervasyonlar";
+    ViewData["Breadcrumb"] = ViewData["Title"];
+
+    var culture = CultureInfo.GetCultureInfo("tr-TR");
+    var reservations = (Model ?? new List<ResultReservationDto>()).Where(x => x.ReservationStatus == "Pending").OrderByDescending(x => x.CreatedDate).ToList();
+    var customers = ViewBag.AppUserDetails as IEnumerable<ResultAppUserDto> ?? Enumerable.Empty<ResultAppUserDto>();
+    var customerLookup = customers.Where(x => !string.IsNullOrWhiteSpace(x.AppUserId)).GroupBy(x => x.AppUserId).ToDictionary(x => x.Key, x => x.First());
+}
+
+<style>
+    .pr-page {
+        color: var(--text,#16202a);
+        --pr-muted: var(--muted,#69727c);
+        --pr-line: var(--line,#e0dfda);
+        --pr-accent: #95602d;
+    }
+
+        .pr-page * {
+            box-sizing: border-box;
+        }
+
+        .pr-page [hidden] {
+            display: none !important;
+        }
+
+        .pr-page svg {
+            width: 18px;
+            height: 18px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.75;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            flex: none;
+        }
+
+    .pr-title {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        min-width: 0;
+    }
+
+    .pr-title-icon {
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        border-radius: 11px;
+        background: #f4e8d7;
+        color: var(--pr-accent);
+        flex: none;
+    }
+
+        .pr-title-icon svg {
+            width: 25px;
+            height: 25px;
+        }
+
+    .pr-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin: 0 0 18px;
+        padding: 15px 17px;
+        background: #fff;
+        border: 1px solid var(--pr-line);
+        border-radius: 11px;
+    }
+
+    .pr-count {
+        color: var(--pr-muted);
+        font-size: 13px;
+    }
+
+        .pr-count strong {
+            color: #16202a;
+            font-size: 15px;
+        }
+
+    .pr-search {
+        width: min(100%, 360px);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--pr-muted);
+        border: 1px solid var(--pr-line);
+        border-radius: 8px;
+        padding: 0 12px;
+    }
+
+        .pr-search:focus-within {
+            border-color: var(--pr-accent);
+            box-shadow: 0 0 0 3px #95602d13;
+        }
+
+        .pr-search input {
+            min-width: 0;
+            width: 100%;
+            height: 40px;
+            border: 0;
+            outline: 0;
+            font: inherit;
+            color: #16202a;
+            background: transparent;
+            font-size: 13px;
+        }
+
+    .pr-list {
+        display: grid;
+        gap: 15px;
+    }
+
+    .pr-card {
+        background: #fff;
+        border: 1px solid var(--pr-line);
+        border-radius: 13px;
+        box-shadow: 0 2px 7px #16202a05;
+        overflow: hidden;
+    }
+
+    .pr-card-head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 18px 20px;
+        border-bottom: 1px solid #efeeeb;
+    }
+
+    .pr-avatar {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        background: #f1e7d7;
+        color: var(--pr-accent);
+        font-size: 14px;
+        font-weight: 700;
+        overflow: hidden;
+        position: relative;
+    }
+
+        .pr-avatar img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+    .pr-identity {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .pr-name {
+        font-size: 15px;
+        font-weight: 700;
+        margin: 0 0 5px;
+        overflow-wrap: anywhere;
+        color: #16202a;
+    }
+
+    .pr-house {
+        color: var(--pr-muted);
+        font-size: 13px;
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .pr-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 999px;
+        background: #fcf0d8;
+        color: #986019;
+        font-size: 12px;
+        font-weight: 650;
+        padding: 6px 10px;
+        white-space: nowrap;
+    }
+
+        .pr-badge::before {
+            content: "";
+            border-radius: 50%;
+            background: currentColor;
+            width: 6px;
+            height: 6px;
+            flex: none;
+        }
+
+    .pr-card-main {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 134px;
+        align-items: center;
+        padding: 19px 20px;
+        gap: 24px;
+    }
+
+    .pr-info {
+        min-width: 0;
+    }
+
+    .pr-facts {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+    }
+
+    .pr-label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--pr-muted);
+        font-size: 11.5px;
+        font-weight: 550;
+        margin-bottom: 6px;
+    }
+
+        .pr-label svg {
+            width: 16px;
+            height: 16px;
+        }
+
+    .pr-value {
+        display: block;
+        font-size: 13px;
+        font-weight: 650;
+        color: #16202a;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .pr-small {
+        display: block;
+        margin-top: 4px;
+        color: var(--pr-muted);
+        font-size: 11.5px;
+        line-height: 1.4;
+    }
+
+    .pr-total {
+        display: block;
+        color: var(--pr-accent);
+        font-size: 19px;
+        font-weight: 750;
+        line-height: 1.2;
+        font-variant-numeric: tabular-nums;
+    }
+
+        .pr-total small {
+            font-size: 12px;
+            font-weight: 650;
+        }
+
+    .pr-contact {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 9px 20px;
+        border-top: 1px solid #efeeeb;
+        margin-top: 16px;
+        padding-top: 12px;
+        font-size: 12px;
+        color: var(--pr-muted);
+    }
+
+        .pr-contact span {
+            min-width: 0;
+            display: inline-flex;
+            gap: 6px;
+            align-items: center;
+            overflow-wrap: anywhere;
+        }
+
+        .pr-contact svg {
+            width: 15px;
+            height: 15px;
+        }
+
+    .pr-actions {
+        display: grid;
+        gap: 8px;
+        border-left: 1px solid #efeeeb;
+        padding-left: 18px;
+    }
+
+        .pr-actions form {
+            margin: 0;
+        }
+
+    .pr-button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        width: 100%;
+        min-height: 39px;
+        padding: 8px 9px;
+        border: 1px solid;
+        border-radius: 8px;
+        font: inherit;
+        font-size: 12.5px;
+        font-weight: 650;
+        cursor: pointer;
+    }
+
+        .pr-button svg {
+            width: 16px;
+            height: 16px;
+        }
+
+    .pr-approve {
+        background: #eaf5ee;
+        color: #237347;
+        border-color: #d0e5d7;
+    }
+
+        .pr-approve:hover {
+            background: #d8efdf;
+            border-color: #b8d8c3;
+        }
+
+    .pr-reject {
+        background: #fff3f2;
+        color: #a74441;
+        border-color: #edd8d6;
+    }
+
+        .pr-reject:hover {
+            background: #fbe5e3;
+            border-color: #e0bdb9;
+        }
+
+    .pr-button:focus-visible {
+        outline: 2px solid var(--pr-accent);
+        outline-offset: 2px;
+    }
+
+    .pr-card-foot {
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 11px 20px;
+        background: #faf9f7;
+        border-top: 1px solid #efeeeb;
+        color: var(--pr-muted);
+        font-size: 12px;
+    }
+
+    .pr-payment {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+    }
+
+        .pr-payment svg {
+            width: 15px;
+            height: 15px;
+        }
+
+    .pr-empty {
+        text-align: center;
+        background: #fff;
+        border: 1px solid var(--pr-line);
+        border-radius: 12px;
+        padding: 50px 16px;
+    }
+
+    .pr-empty-icon {
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        margin: 0 auto 13px;
+        background: #eaf5ee;
+        color: #237347;
+        border-radius: 12px;
+    }
+
+        .pr-empty-icon svg {
+            width: 24px;
+            height: 24px;
+        }
+
+    .pr-empty h2 {
+        font-size: 17px;
+        margin: 0 0 7px;
+        color: #16202a;
+    }
+
+    .pr-empty p {
+        color: var(--pr-muted);
+        font-size: 13px;
+        margin: 0;
+    }
+
+    .pr-pagination {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 14px 16px;
+        margin-top: 15px;
+        background: #fff;
+        border: 1px solid var(--pr-line);
+        border-radius: 11px;
+        color: var(--pr-muted);
+        font-size: 12.5px;
+    }
+
+    .pr-pager, .pr-page-numbers {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        flex-wrap: wrap;
+    }
+
+        .pr-pager button {
+            min-width: 33px;
+            height: 33px;
+            padding: 0 9px;
+            border: 1px solid var(--pr-line);
+            background: #fff;
+            border-radius: 7px;
+            color: #16202a;
+            font: inherit;
+            cursor: pointer;
+        }
+
+            .pr-pager button[aria-current="page"] {
+                background: var(--pr-accent);
+                color: #fff;
+                border-color: var(--pr-accent);
+                font-weight: 650;
+            }
+
+            .pr-pager button:disabled {
+                opacity: .45;
+                cursor: default;
+            }
+
+            .pr-pager button:focus-visible {
+                outline: 2px solid var(--pr-accent);
+                outline-offset: 2px;
+            }
+
+    @@media(max-width: 1150px) {
+        .pr-facts {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @@media(max-width: 650px) {
+        .pr-card-head, .pr-card-main, .pr-card-foot {
+            padding-left: 14px;
+            padding-right: 14px;
+        }
+
+        .pr-card-main {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 16px;
+        }
+
+        .pr-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            border-left: 0;
+            padding: 13px 0 0;
+            border-top: 1px solid #efeeeb;
+        }
+
+        .pr-title-icon {
+            display: none;
+        }
+
+        .pr-title h1 {
+            font-size: 21px;
+        }
+    }
+</style>
+
+<div class="pr-page">
+    <section class="page-head">
+        <div class="pr-title">
+            <span class="pr-title-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+            </span>
+            <h1>Onay Bekleyen Rezervasyonlar</h1>
+        </div>
+        <div class="page-actions">
+            <a asp-controller="Reservation" asp-action="ReservationList" class="btn">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6" /></svg>
+                Tüm Rezervasyonlar
+            </a>
+        </div>
+    </section>
+
+    @if (TempData["ReservationMessage"] is string message)
+    {
+        <div style="background:#F4EBDD; color:#95602D; padding:15px; border-radius:8px; margin-bottom:15px;" role="status">
+            @message
+        </div>
+    }
+
+    <div class="pr-toolbar">
+        <label class="pr-search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16 16 4 4" /></svg>
+            <input id="prSearch" type="search" placeholder="Müşteri veya konaklama ara..." aria-label="Rezervasyon ara" />
+        </label>
+        <div class="pr-count" aria-live="polite"><strong id="prCount">@reservations.Count</strong> onay bekleyen rezervasyon</div>
+    </div>
+
+    @if (reservations.Any())
+    {
+        <div class="pr-list">
+            @foreach (var item in reservations)
+            {
+                var name = ($"{item.FirstName} {item.LastName}").Trim();
+                if (string.IsNullOrWhiteSpace(name)) { name = "Müşteri bulunamadı"; }
+                var initials = string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => x[0])).ToUpper(culture);
+                var houseTitle = string.IsNullOrWhiteSpace(item.HouseTitle) ? "Konaklama bulunamadı" : item.HouseTitle;
+                var customer = !string.IsNullOrWhiteSpace(item.AppUserId) && customerLookup.TryGetValue(item.AppUserId, out var found) ? found : null;
+                var photo = customer?.ProfileImageUrl;
+                var hasPhoto = Uri.TryCreate(photo, UriKind.Absolute, out var photoUri) && (photoUri.Scheme == Uri.UriSchemeHttps || photoUri.Scheme == Uri.UriSchemeHttp);
+                var payment = item.PaymentStatus switch
+                {
+                    "Paid" => "Ödendi",
+                    "Unpaid" => "Ödenmedi",
+                    "Refunded" => "İade edildi",
+                    _ => "Bilinmiyor"
+                };
+
+                <article class="pr-card" data-pr-card data-search="@name @houseTitle @(customer?.Email)">
+                    <div class="pr-card-head">
+                        <div class="pr-avatar">
+                            @initials
+                            @if (hasPhoto)
+                            {
+                                <img src="@photo" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" />
+                            }
+                        </div>
+                        <div class="pr-identity">
+                            <h2 class="pr-name">@name</h2>
+                            <p class="pr-house">@houseTitle</p>
+                        </div>
+                        <span class="pr-badge">Onay bekliyor</span>
+                    </div>
+                    <div class="pr-card-main">
+                        <div class="pr-info">
+                            <div class="pr-facts">
+                                <div>
+                                    <span class="pr-label"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 3v4M17 3v4M3 10h18" /></svg>Giriş / Çıkış</span>
+                                    <span class="pr-value">@item.CheckInDate.ToString("dd MMM yyyy", culture)</span>
+                                    <span class="pr-small">@item.CheckOutDate.ToString("dd MMM yyyy", culture)</span>
+                                </div>
+                                <div>
+                                    <span class="pr-label"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3" /><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v2" /></svg>Misafir / Gece</span>
+                                    <span class="pr-value">@item.GuestCount kişi</span>
+                                    <span class="pr-small">@item.NightCount gece</span>
+                                </div>
+                                <div>
+                                    <span class="pr-label">Gecelik fiyat</span>
+                                    <span class="pr-value">@item.PricePerNight.ToString("N2", culture) CHF</span>
+                                </div>
+                                <div>
+                                    <span class="pr-label">Toplam tutar</span>
+                                    <span class="pr-total">@item.TotalPrice.ToString("N2", culture) <small>CHF</small></span>
+                                </div>
+                            </div>
+
+                            @if (customer != null)
+                            {
+                                <div class="pr-contact">
+                                    @if (!string.IsNullOrWhiteSpace(customer.Email))
+                                    {
+                                        <span><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg>@customer.Email</span>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(customer.PhoneNumber))
+                                    {
+                                        <span><svg viewBox="0 0 24 24"><path d="M7 3H4a1 1 0 0 0-1 1 17 17 0 0 0 17 17 1 1 0 0 0 1-1v-3l-5-2-2 2a13 13 0 0 1-7-7l2-2z" /></svg>@customer.PhoneNumber</span>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(customer.Country))
+                                    {
+                                        <span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c-5 5-5 13 0 18m0-18c5 5 5 13 0 18" /></svg>@customer.Country</span>
+                                    }
+                                </div>
+                            }
+                        </div>
+
+                        <div class="pr-actions">
+                            <form asp-controller="Reservation" asp-action="ApproveReservation" method="post" asp-antiforgery="true">
+                                <input type="hidden" name="id" value="@item.ReservationId" />
+                                <button class="pr-button pr-approve" type="submit"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" /></svg>Onayla</button>
+                            </form>
+                            <form asp-controller="Reservation" asp-action="RejectReservation" method="post" asp-antiforgery="true" data-pr-reject>
+                                <input type="hidden" name="id" value="@item.ReservationId" />
+                                <button class="pr-button pr-reject" type="submit"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>Reddet</button>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="pr-card-foot">
+                        <span>Talep tarihi: @item.CreatedDate.ToString("dd MMM yyyy", culture)</span>
+                        <span class="pr-payment"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18M7 15h3" /></svg>Ödeme: @payment</span>
+                    </div>
+                </article>
+            }
+        </div>
+        <div class="pr-pagination" id="prPagination">
+            <span id="prPageInfo" aria-live="polite"></span>
+            <nav class="pr-pager" aria-label="Rezervasyon sayfaları">
+                <button type="button" id="prPrev" aria-label="Önceki sayfa">‹</button>
+                <div id="prPageNumbers" class="pr-page-numbers"></div>
+                <button type="button" id="prNext" aria-label="Sonraki sayfa">›</button>
+            </nav>
+        </div>
+        <div class="pr-empty" id="prNoResults" hidden>
+            <h2>Sonuç bulunamadı</h2>
+            <p>Farklı bir müşteri veya konaklama adı aramayı deneyin.</p>
+        </div>
+    }
+    else
+    {
+        <div class="pr-empty">
+            <div class="pr-empty-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></svg></div>
+            <h2>Onay bekleyen rezervasyon yok</h2>
+            <p>Yeni rezervasyon talepleri burada görüntülenecek.</p>
+        </div>
+    }
+</div>
+
+<script>
+    (function () {
+        const search = document.getElementById("prSearch");
+        const cards = Array.from(document.querySelectorAll("[data-pr-card]"));
+        const count = document.getElementById("prCount");
+        const empty = document.getElementById("prNoResults");
+
+        const pagination = document.getElementById("prPagination");
+        const pageInfo = document.getElementById("prPageInfo");
+        const pageNumbers = document.getElementById("prPageNumbers");
+        const prev = document.getElementById("prPrev");
+        const next = document.getElementById("prNext");
+        const pageSize = 5;
+        let currentPage = 1;
+
+        function renderPage() {
+            const query = search.value.trim().toLocaleLowerCase("tr-TR");
+            const filtered = cards.filter(card => card.dataset.search.toLocaleLowerCase("tr-TR").includes(query));
+            const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+            currentPage = Math.max(1, Math.min(pageCount, currentPage));
+            const start = (currentPage - 1) * pageSize;
+            const end = Math.min(start + pageSize, filtered.length);
+
+            cards.forEach(card => card.hidden = true);
+            filtered.slice(start, end).forEach(card => card.hidden = false);
+            count.textContent = filtered.length;
+            if (empty) empty.hidden = filtered.length !== 0;
+            if (!pagination) return;
+
+            pagination.hidden = filtered.length === 0;
+            pageInfo.textContent = filtered.length ? (start + 1) + "–" + end + " / " + filtered.length + " rezervasyon" : "";
+            prev.disabled = currentPage === 1;
+            next.disabled = currentPage === pageCount || filtered.length === 0;
+            pageNumbers.replaceChildren();
+
+            const firstPage = Math.max(1, Math.min(currentPage - 2, pageCount - 4));
+            const lastPage = Math.min(pageCount, firstPage + 4);
+
+            for (let page = firstPage; page <= lastPage; page++) {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.textContent = page;
+                button.setAttribute("aria-label", "Sayfa " + page);
+                if (page === currentPage) button.setAttribute("aria-current", "page");
+                button.addEventListener("click", () => {
+                    currentPage = page;
+                    renderPage();
+                });
+                pageNumbers.appendChild(button);
+            }
+        }
+
+        search.addEventListener("input", () => {
+            currentPage = 1;
+            renderPage();
+        });
+
+        if (prev && next) {
+            prev.addEventListener("click", () => {
+                currentPage--;
+                renderPage();
+            });
+            next.addEventListener("click", () => {
+                currentPage++;
+                renderPage();
+            });
+        }
+
+        renderPage();
+
+        document.querySelectorAll("[data-pr-reject]").forEach(form => {
+            form.addEventListener("submit", function (event) {
+                if (!confirm("Bu rezervasyon talebini reddetmek istediğinize emin misiniz?")) {
+                    event.preventDefault();
+                }
+            });
+        });
+    })();
+</script>

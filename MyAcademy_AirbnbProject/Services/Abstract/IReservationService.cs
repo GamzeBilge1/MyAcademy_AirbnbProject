@@ -13,5 +13,13 @@ namespace MyAcademy_AirbnbProject.Services.Abstract
         Task<List<ResultReservationDto>> GetAllReservationsAsync();
 
         Task<GetByIdReservationDto> GetByIdReservationAsync(string id);
+
+        Task<string?> CreateReservationRequestAsync(CreateReservationRequestDto createReservationRequestDto);
+
+        Task<List<ResultReservationDto>> GetPendingReservationsAsync();
+
+        Task<string> ApproveReservationAsync(string id);
+
+        Task RejectReservationAsync(string id);
     }
 }

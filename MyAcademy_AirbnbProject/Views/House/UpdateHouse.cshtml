@@ -927,6 +927,17 @@
                         <div class="he-field"><label asp-for="Address">Adres<span class="he-required"> *</span></label><div class="he-with-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 1113 0c0 5.4-6.5 11-6.5 11zM12 10h.1" /></svg><input asp-for="Address" class="he-input" required placeholder="Sokak, kapı numarası…" /></div><span asp-validation-for="Address" class="he-validation"></span></div>
                         <div class="he-field"><span class="he-label">Şehir</span><div class="he-with-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6" /></svg><input class="he-input" value="Luzern, İsviçre" readonly aria-label="Şehir" /></div></div>
                     </div>
+                    <div class="he-row">
+                        <div class="he-field">
+                            <label asp-for="Latitude">Enlem</label>
+                            <input asp-for="Latitude" class="he-input" type="number" step="any" min="-90" max="90" placeholder="Enlem giriniz" />
+                        </div>
+
+                        <div class="he-field">
+                            <label asp-for="Longitude">Boylam</label>
+                            <input asp-for="Longitude" class="he-input" type="number" step="any" min="-180" max="180" placeholder="Boylam giriniz" />
+                        </div>
+                    </div>
                 </div>
             </section>
             <section class="he-panel">

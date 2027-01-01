@@ -1,5 +1,14 @@
 ﻿@model List<ResultHouseDto>
 
+<style>
+    a.stay-card {
+        display: block;
+        color: inherit;
+        text-decoration: none;
+        cursor: pointer;
+    }
+</style>
+
 <section class="section" id="konaklamalar">
     <div class="container">
 
@@ -19,10 +28,13 @@
             {
                 var image = !string.IsNullOrWhiteSpace(item.ImageUrl) ? item.ImageUrl : item.Images?.FirstOrDefault();
 
-                <article class="stay-card"
-                         data-house-id="@item.HouseId"
-                         data-category-id="@item.CategoryId"
-                         data-district-id="@item.DistrictId">
+                <a class="stay-card"
+                   asp-controller="Accommodation"
+                   asp-action="Detail"
+                   asp-route-id="@item.HouseId"
+                   data-house-id="@item.HouseId"
+                   data-category-id="@item.CategoryId"
+                   data-district-id="@item.DistrictId">
 
                     <div class="media">
                         <div class="media-track">
@@ -60,7 +72,7 @@
 
                     </div>
 
-                </article>
+                </a>
             }
 
         </div>
